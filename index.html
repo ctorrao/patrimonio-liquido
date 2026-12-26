@@ -9,14 +9,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=2">
-<script src="config.js?v=2"></script>
+<link rel="stylesheet" href="styles.css?v=3">
+<script src="config.js?v=3"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 <header class="topo">
   <img class="logo" src="icons/icon.svg" alt="" width="40" height="40">
   <h1>Património Líquido</h1>
+  <button id="btn-sync" class="icone-btn sync-btn" type="button" aria-label="Sincronizar com o Google Drive" title="Sincronizar com o Google Drive">↻<span id="sync-pendentes" class="sync-badge" hidden></span></button>
   <button id="btn-ocultar" class="icone-btn" type="button" aria-label="Esconder valores" title="Esconder valores">◉</button>
 </header>
 
@@ -62,7 +63,6 @@
   <section class="cartao">
     <h2>Dados</h2>
     <div class="acoes-coluna">
-      <button id="btn-sync" type="button">Sincronizar com o Google Drive</button>
       <button id="btn-exportar-json" type="button">Exportar JSON (backup)</button>
       <button id="btn-exportar-csv" type="button">Exportar CSV</button>
       <label class="botao-ficheiro">Importar CSV<input id="input-csv" type="file" accept=".csv,text/csv" hidden></label>
@@ -142,6 +142,6 @@
 </dialog>
 
 <p id="mensagem" role="status"></p>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

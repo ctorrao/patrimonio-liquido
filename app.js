@@ -156,6 +156,15 @@ function desenhar() {
   desenharDistribuicao(t);
   desenharGrafico(retratos);
   desenharRetratos(retratos);
+  const desde = meta.ultimoSync ? new Date(meta.ultimoSync).getTime() : 0;
+  const pendentes = [...estado.itens, ...estado.retratos]
+    .filter((x) => (x.atualizadoEm || 0) > desde).length;
+  const badge = $("#sync-pendentes");
+  badge.hidden = pendentes === 0;
+  badge.textContent = pendentes > 99 ? "99+" : String(pendentes);
+  $("#btn-sync").title = pendentes
+    ? `Sincronizar com o Google Drive (${pendentes} alteração(ões) por sincronizar)`
+    : "Sincronizar com o Google Drive";
   $("#sync-info").textContent = meta.ultimoSync
     ? "Última sincronização: " + new Date(meta.ultimoSync).toLocaleString("pt-PT")
     : "Ainda sem sincronização com o Google Drive.";
@@ -178,7 +187,7 @@ function desenharItens() {
         dias >= 30 ? `<span class="velho">por rever há ${dias} dias</span>` : null]
         .filter(Boolean).join(" · ");
       html += `<div class="item" data-id="${it.id}" role="button" tabindex="0">
-        <div class="nome"><b>${escapar(it.nome)} ${it.conjunto ? '<span class="etiqueta">conjunto · metade</span>' : ""}</b>
+        <div class="nome"><b><span class="nome-texto">${escapar(it.nome)}</span>${it.conjunto ? '<span class="etiqueta">conjunto · metade</span>' : ""}</b>
         <small>${detalhes}</small></div>
         <div class="montante">${v === null ? "sem taxa" : fmtEUR(v)}
         <small>${fmtMoeda(it.saldo, it.moeda)}${it.conjunto ? " no total" : ""}</small></div></div>`;
@@ -493,7 +502,7 @@ async function sincronizar() {
     return;
   }
   const btn = $("#btn-sync");
-  btn.disabled = true; btn.textContent = "A sincronizar…";
+  btn.disabled = true; btn.classList.add("a-girar");
   try {
     await obterToken();
     const nome = window.APP_CONFIG.driveFileName;
@@ -534,7 +543,7 @@ async function sincronizar() {
   } catch (e) {
     mensagem("Sincronização falhou: " + e.message);
   } finally {
-    btn.disabled = false; btn.textContent = "Sincronizar com o Google Drive";
+    btn.disabled = false; btn.classList.remove("a-girar");
   }
 }
 

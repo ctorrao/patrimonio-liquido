@@ -33,11 +33,12 @@ body{margin:0;background:var(--fundo);color:var(--texto);
 .item{display:flex;align-items:center;gap:10px;padding:11px 4px;border-top:1px solid var(--linha);cursor:pointer}
 .item:first-of-type{border-top:none}
 .item .nome{flex:1;min-width:0}
-.item .nome b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .nome b{display:flex;align-items:center;gap:7px;font-weight:600}
+.item .nome b .nome-texto{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .item .nome small{color:var(--suave)}
 .item .montante{text-align:right;font-variant-numeric:tabular-nums}
 .item .montante small{display:block;color:var(--suave)}
-.etiqueta{font-size:.7rem;border:1px solid var(--ouro);color:var(--ouro);border-radius:999px;padding:1px 7px}
+.etiqueta{flex:none;white-space:nowrap;font-size:.7rem;border:1px solid var(--ouro);color:var(--ouro);border-radius:999px;padding:1px 7px}
 .velho{color:var(--ouro)}
 .barra-linha{display:grid;grid-template-columns:110px 1fr 86px;gap:10px;align-items:center;margin:8px 0;font-size:.88rem}
 .barra{height:10px;background:var(--cartao2);border-radius:999px;overflow:hidden}
@@ -74,3 +75,10 @@ dialog input[type=text],dialog input:not([type=checkbox]),dialog select{width:10
   padding:10px 18px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center}
 #mensagem.mostrar{opacity:1}
 svg text{fill:var(--suave);font-size:11px}
+
+.sync-btn{position:relative}
+.sync-badge{position:absolute;top:-6px;right:-6px;background:var(--ouro);color:#17130a;
+  font-size:.68rem;font-weight:700;border-radius:999px;min-width:19px;height:19px;line-height:19px;
+  padding:0 5px;text-align:center}
+.sync-btn.a-girar{animation:girar 1s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
