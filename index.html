@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=26">
-<script src="config.js?v=26"></script>
+<link rel="stylesheet" href="styles.css?v=27">
+<script src="config.js?v=27"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -127,7 +127,6 @@
       <label>Média <button type="button" class="dica-btn" data-dica="Retorno anual nominal esperado no cenário central — já inclui a inflação, ou seja, é o retorno que vês na conta, sem descontar a subida dos preços. Exemplo: 7% nominal com 2% de inflação são cerca de 5% reais." aria-label="Explicação: Rentabilidade média">ⓘ</button><input id="fire-rent-media" inputmode="decimal" placeholder="7"></label>
       <label>Otimista <button type="button" class="dica-btn" data-dica="Retorno anual nominal no cenário bom — já inclui a inflação, sem descontar a subida dos preços. Mercados fortes durante muitos anos." aria-label="Explicação: Otimista">ⓘ</button><input id="fire-rent-otim" inputmode="decimal" placeholder="10"></label>
     </div>
-    <p id="fire-dica" class="nota dica-texto" hidden></p>
   </section>
 </div>
 </main>
@@ -138,6 +137,12 @@
   <button type="button" data-vista="fire"><span class="menu-icone">♨</span>FIRE</button>
   <button type="button" data-vista="config"><span class="menu-icone">⚙</span>Configurações</button>
 </nav>
+
+<dialog id="dlg-dica">
+  <h2 id="dlg-dica-titulo"></h2>
+  <p id="dlg-dica-texto" class="nota"></p>
+  <div class="acoes"><button id="btn-fechar-dica" type="button">Fechar</button></div>
+</dialog>
 
 <dialog id="dlg-item">
   <form id="form-item" method="dialog">
@@ -209,6 +214,6 @@
 
 
 <p id="mensagem" role="status"></p>
-<script src="app.js?v=26"></script>
+<script src="app.js?v=27"></script>
 </body>
 </html>

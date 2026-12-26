@@ -378,8 +378,8 @@ function desenharFire(t) {
   const imovel = itensAtivos().filter((i) => i.tipo === "imovel")
     .reduce((s, i) => s + (emEUR(i) ?? 0), 0);
   const inicial = t.liquido - (cfg.excluirImovel ? imovel : 0);
-  $("#fire-meta").textContent = meta > 0
-    ? `Meta hoje: ${fmtEUR(meta)} · Partida: ${fmtEUR(inicial)}`
+  $("#fire-meta").innerHTML = meta > 0
+    ? `Partida: ${fmtEUR(inicial)}`
     : "Preenche a despesa anual e os anos de duração.";
   const cenarios = [
     { nome: "Otimista", rent: cfg.rentOtim, cor: "#7bc47f" },
@@ -811,11 +811,15 @@ async function iniciar() {
   document.querySelectorAll(".dica-btn").forEach((b) => {
     b.addEventListener("click", (ev) => {
       ev.preventDefault();
-      const caixa = $("#fire-dica");
-      const mesma = !caixa.hidden && caixa.textContent === b.dataset.dica;
-      caixa.textContent = b.dataset.dica;
-      caixa.hidden = mesma;
+      $("#dlg-dica-titulo").textContent =
+        (b.getAttribute("aria-label") || "").replace("Explicação: ", "");
+      $("#dlg-dica-texto").textContent = b.dataset.dica;
+      $("#dlg-dica").showModal();
     });
+  });
+  $("#btn-fechar-dica").addEventListener("click", () => $("#dlg-dica").close());
+  $("#dlg-dica").addEventListener("click", (ev) => {
+    if (ev.target === ev.currentTarget) ev.currentTarget.close();
   });
   $("#form-item").addEventListener("submit", guardarItem);
   $("#form-atualizar").addEventListener("submit", guardarSaldos);

@@ -125,3 +125,9 @@ main{padding-bottom:96px}
 .linha-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
 .fire-meta-caixa{align-self:end;margin:0;padding:12px;border:1px solid #d8b36a;border-radius:14px;background:#231e12;color:#d8b36a;font-weight:600;text-align:center}
 .caixa-alinhada{align-self:end;padding-bottom:14px}
+
+#vista-fire .config-titulo{margin:22px 0 2px}
+#vista-fire .config-titulo:first-of-type{margin-top:16px}
+#vista-fire label{font-size:.92rem;white-space:nowrap}
+.fire-meta-caixa{align-self:end;min-height:52px;display:flex;align-items:center;justify-content:center;font-size:.85rem;line-height:1.35;padding:6px 10px;margin:0}
+.caixa-alinhada{padding-bottom:16px}
