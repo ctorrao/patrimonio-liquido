@@ -270,6 +270,7 @@ function desenharGrafico(retratos) {
 }
 
 let periodoGraficos = "mensal";
+let itemIsolado = null;
 function agregarPeriodo(retratos) {
   if (periodoGraficos === "mensal") return retratos;
   const porAno = new Map();
@@ -325,18 +326,41 @@ function desenharGraficos(retratosTodos) {
   const t1 = new Date(datas[datas.length - 1] + "T00:00:00").getTime();
   const x = (data) => M + ((new Date(data + "T00:00:00").getTime() - t0) / Math.max(t1 - t0, 1)) * (W - 2 * M);
   const y = (v) => H - 26 - ((v - min) / (max - min)) * (H - 52);
+  const passoBruto = (max - min) / 4;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(passoBruto)));
+  const passo = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((p) => p >= passoBruto) || magnitude * 10;
+  let referencias = "";
+  for (let v = Math.ceil(min / passo) * passo; v <= max; v += passo) {
+    referencias += `<line x1="${M}" y1="${y(v)}" x2="${W - M}" y2="${y(v)}" stroke="#3a4152" stroke-dasharray="5 4"></line>
+      <text x="${M}" y="${y(v) - 4}">${meta.ocultar ? "••••" : escapar(eur.format(v))}</text>`;
+  }
+  const ano0 = new Date(t0).getFullYear(), ano1 = new Date(t1).getFullYear();
+  const passoAnos = ano1 - ano0 <= 3 ? 1 : ano1 - ano0 <= 8 ? 2 : 5;
+  let marcas = "";
+  for (let a = ano0; a <= ano1; a += passoAnos) {
+    const tx = M + ((new Date(a, 0, 1).getTime() - t0) / Math.max(t1 - t0, 1)) * (W - 2 * M);
+    if (tx < M || tx > W - M) continue;
+    marcas += `<line x1="${tx}" y1="${H - 26}" x2="${tx}" y2="14" stroke="#232833"></line>
+      <text x="${tx}" y="${H - 6}" text-anchor="middle">${a}</text>`;
+  }
   caixaItens.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Evolução por item">
+    ${referencias}${marcas}
     ${linhas.map((s, i) => {
+      if (itemIsolado && s.nome !== itemIsolado) return "";
       const cor = cores[i % cores.length];
       const pontos = s.pontos.map((p) => `${x(p.data).toFixed(1)},${y(p.valor).toFixed(1)}`).join(" ");
       return `<polyline points="${pontos}" fill="none" stroke="${cor}" stroke-width="2.5" stroke-linejoin="round"></polyline>
         ${s.pontos.map((p) => `<circle cx="${x(p.data)}" cy="${y(p.valor)}" r="3.5" fill="${cor}"></circle>`).join("")}`;
     }).join("")}
-    <text x="${M}" y="${H - 6}">${escapar(datas[0])}</text>
-    <text x="${W - M}" y="${H - 6}" text-anchor="end">${escapar(datas[datas.length - 1])}</text>
   </svg>
   <div class="legenda">${linhas.map((s, i) =>
-    `<span><i style="background:${cores[i % cores.length]}"></i>${escapar(s.nome)}</span>`).join("")}</div>`;
+    `<button type="button" class="legenda-item${itemIsolado && s.nome !== itemIsolado ? " esbatida" : ""}" data-isolar="${escapar(s.nome)}"><i style="background:${cores[i % cores.length]}"></i>${escapar(s.nome)}</button>`).join("")}</div>`;
+  caixaItens.querySelectorAll("[data-isolar]").forEach((b) => {
+    b.addEventListener("click", () => {
+      itemIsolado = itemIsolado === b.dataset.isolar ? null : b.dataset.isolar;
+      desenhar();
+    });
+  });
 }
 
 /* ---------- FIRE ---------- */

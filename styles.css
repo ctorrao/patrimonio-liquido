@@ -136,3 +136,6 @@ main{padding-bottom:96px}
 .caixa-alinhada{padding-bottom:16px}
 
 .retrato-clicavel{width:100%;background:none;border:none;border-bottom:1px solid #232833;color:inherit;font:inherit;text-align:left;cursor:pointer;padding-left:0;padding-right:0}
+
+.legenda-item{background:none;border:none;color:inherit;font:inherit;cursor:pointer;padding:2px 4px;display:inline-flex;align-items:center;gap:6px}
+.legenda-item.esbatida{opacity:.35}
