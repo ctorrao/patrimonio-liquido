@@ -70,7 +70,7 @@ dialog input[type=text],dialog input:not([type=checkbox]),dialog select{width:10
 .importar-linha{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--linha);font-size:.9rem}
 .importar-linha small{color:var(--suave);display:block}
 .importar-linha input{width:18px;height:18px;accent-color:var(--ouro);margin-top:2px}
-#mensagem{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);
+#mensagem{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));z-index:100;transform:translateX(-50%);
   background:#232833;border:1px solid var(--linha);color:var(--texto);border-radius:999px;
   padding:10px 18px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center}
 #mensagem.mostrar{opacity:1}
@@ -86,7 +86,8 @@ svg text{fill:var(--suave);font-size:11px}
 
 #btn-ocultar{display:flex;align-items:center;justify-content:center}
 
-.config-titulo{font-size:.85rem;color:var(--suave);text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px}
+.config-titulo{font-size:.85rem;color:var(--suave);text-transform:uppercase;letter-spacing:.07em;margin:26px 0 10px}
+.config-titulo:first-of-type{margin-top:6px}
 
 main{padding-bottom:96px}
 .menu-fundo{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(18,20,25,.96);border-top:1px solid #2a2f3a;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:50}
