@@ -318,9 +318,9 @@ function desenharGraficos(retratosTodos) {
 }
 
 /* ---------- FIRE ---------- */
-const FIRE_PADRAO = { despesa: 24000, taxa: 3, excluirImovel: true, poupanca: 500,
+const FIRE_PADRAO = { despesa: 24000, anos: 40, excluirImovel: true, poupanca: 500,
   crescimento: 2, idade: 40, rentMedia: 7, rentPess: 4, rentOtim: 10 };
-const FIRE_CAMPOS = [["despesa", "#fire-despesa"], ["taxa", "#fire-taxa"],
+const FIRE_CAMPOS = [["despesa", "#fire-despesa"], ["anos", "#fire-anos"],
   ["poupanca", "#fire-poupanca"], ["crescimento", "#fire-crescimento"],
   ["rentMedia", "#fire-rent-media"],
   ["rentPess", "#fire-rent-pess"], ["rentOtim", "#fire-rent-otim"]];
@@ -363,13 +363,19 @@ function desenharFire(t) {
   $("#fire-excluir-imovel").checked = cfg.excluirImovel;
   if (document.activeElement !== $("#fire-nascimento"))
     $("#fire-nascimento").value = cfg.nascimento || "";
-  const meta = cfg.taxa > 0 ? cfg.despesa / (cfg.taxa / 100) : 0;
+  const rentMesMedia = Math.pow(1 + cfg.rentMedia / 100, 1 / 12) - 1;
+  const mesesDuracao = Math.max(cfg.anos, 0) * 12;
+  const meta = cfg.despesa > 0 && mesesDuracao > 0
+    ? (rentMesMedia > 0
+        ? (cfg.despesa / 12) * (1 - Math.pow(1 + rentMesMedia, -mesesDuracao)) / rentMesMedia
+        : cfg.despesa * cfg.anos)
+    : 0;
   const imovel = itensAtivos().filter((i) => i.tipo === "imovel")
     .reduce((s, i) => s + (emEUR(i) ?? 0), 0);
   const inicial = t.liquido - (cfg.excluirImovel ? imovel : 0);
   $("#fire-meta").textContent = meta > 0
-    ? `Meta: ${fmtEUR(meta)} (${(100 / cfg.taxa).toFixed(1).replace(".", ",")}× a despesa anual) · Ponto de partida: ${fmtEUR(inicial)}`
-    : "Preenche a despesa anual e a taxa de levantamento.";
+    ? `Meta: ${fmtEUR(meta)} (paga a despesa durante ${cfg.anos} anos a ${String(cfg.rentMedia).replace(".", ",")}%) · Ponto de partida: ${fmtEUR(inicial)}`
+    : "Preenche a despesa anual e os anos de duração.";
   const cenarios = [
     { nome: "Otimista", rent: cfg.rentOtim, cor: "#7bc47f" },
     { nome: "Média", rent: cfg.rentMedia, cor: "#d8b36a" },
