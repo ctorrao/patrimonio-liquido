@@ -190,7 +190,7 @@ function desenharItens() {
         dias >= 30 ? `<span class="velho">por rever há ${dias} dias</span>` : null]
         .filter(Boolean).join(" · ");
       html += `<div class="item" data-id="${it.id}" role="button" tabindex="0">
-        <div class="nome"><b><span class="nome-texto">${escapar(it.nome)}</span>${it.conjunto ? '<span class="etiqueta">conjunto · metade</span>' : ""}</b>
+        <div class="nome"><b><span class="nome-texto">${escapar(it.nome)}</span>${it.conjunto ? '<span class="etiqueta">conjunto</span>' : ""}</b>
         <small>${detalhes}</small></div>
         <div class="montante">${v === null ? "sem taxa" : fmtEUR(v)}
         <small>${fmtMoeda(it.saldo, it.moeda)}${it.conjunto ? " no total" : ""}</small></div></div>`;
