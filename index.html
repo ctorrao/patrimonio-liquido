@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=17">
-<script src="config.js?v=17"></script>
+<link rel="stylesheet" href="styles.css?v=18">
+<script src="config.js?v=18"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -95,6 +95,11 @@
 
 <div id="vista-fire" class="vista" hidden>
   <section class="cartao">
+    <h2>Projeção</h2>
+    <div id="fire-grafico"></div>
+    <div id="fire-resultados"></div>
+  </section>
+  <section class="cartao">
     <h2>Simulação FIRE</h2>
     <p class="nota">Quando é que o património chega para viveres dele? Valores de hoje, sem inflação — as rentabilidades são reais.</p>
     <div class="linha-2 iguais">
@@ -116,11 +121,6 @@
       <label>Pessimista (%/ano) <button type="button" class="dica-btn" data-dica="Retorno anual no cenário mau — mercados fracos durante muitos anos." aria-label="Explicação: Pessimista (%/ano)">ⓘ</button><input id="fire-rent-pess" inputmode="decimal" placeholder="4"></label>
       <label>Otimista (%/ano) <button type="button" class="dica-btn" data-dica="Retorno anual no cenário bom — mercados fortes durante muitos anos." aria-label="Explicação: Otimista (%/ano)">ⓘ</button><input id="fire-rent-otim" inputmode="decimal" placeholder="10"></label>
     </div>
-  </section>
-  <section class="cartao">
-    <h2>Projeção</h2>
-    <div id="fire-resultados"></div>
-    <div id="fire-grafico"></div>
   </section>
 </div>
 </main>
@@ -202,6 +202,6 @@
 
 
 <p id="mensagem" role="status"></p>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
