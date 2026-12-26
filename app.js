@@ -577,6 +577,7 @@ async function iniciar() {
   document.querySelectorAll("[data-fechar]").forEach((b) =>
     b.addEventListener("click", () => b.closest("dialog").close()));
   $("#btn-sync").addEventListener("click", sincronizar);
+  $("#btn-config").addEventListener("click", () => $("#dlg-config").showModal());
   $("#btn-exportar-json").addEventListener("click", exportarJSON);
   $("#btn-exportar-csv").addEventListener("click", exportarCSV);
   $("#input-csv").addEventListener("change", (e) => {

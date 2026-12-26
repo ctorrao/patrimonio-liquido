@@ -84,3 +84,6 @@ svg text{fill:var(--suave);font-size:11px}
 @keyframes girar{to{transform:rotate(360deg)}}
 
 #btn-ocultar{display:flex;align-items:center;justify-content:center}
+
+#btn-config{display:flex;align-items:center;justify-content:center}
+.config-titulo{font-size:.85rem;color:var(--suave);text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px}
