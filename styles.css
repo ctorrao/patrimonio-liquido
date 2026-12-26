@@ -94,3 +94,10 @@ main{padding-bottom:96px}
 .menu-fundo button.ativo{color:#d8b36a}
 .menu-icone{font-size:1.25rem;line-height:1}
 .placeholder{text-align:center;padding:48px 20px}
+
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;color:#9aa3b2;font-size:.85rem}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+
+.periodo-toggle{display:flex;background:#171a21;border:1px solid #2a2f3a;border-radius:999px;padding:4px;margin:0 0 14px}
+.periodo-toggle button{flex:1;background:none;border:none;color:#9aa3b2;font:inherit;padding:8px 0;border-radius:999px}
+.periodo-toggle button.ativo{background:#d8b36a;color:#17130a;font-weight:700}

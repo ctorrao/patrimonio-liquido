@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=10">
-<script src="config.js?v=10"></script>
+<link rel="stylesheet" href="styles.css?v=11">
+<script src="config.js?v=11"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -64,9 +64,17 @@
 </div>
 
 <div id="vista-graficos" class="vista" hidden>
-  <section class="cartao placeholder">
-    <h2>Gráficos</h2>
-    <p class="nota">Em breve: evolução do património e distribuição dos ativos, aqui.</p>
+  <div class="periodo-toggle" role="group" aria-label="Período dos gráficos">
+    <button type="button" data-periodo="mensal" class="ativo">Mensal</button>
+    <button type="button" data-periodo="anual">Anual</button>
+  </div>
+  <section class="cartao">
+    <h2>Variação entre retratos</h2>
+    <div id="grafico-variacao"></div>
+  </section>
+  <section class="cartao">
+    <h2>Evolução por item</h2>
+    <div id="grafico-itens"></div>
   </section>
 </div>
 
@@ -162,6 +170,6 @@
 
 
 <p id="mensagem" role="status"></p>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

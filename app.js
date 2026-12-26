@@ -158,6 +158,7 @@ function desenhar() {
   desenharItens(t);
   desenharDistribuicao(t);
   desenharGrafico(retratos);
+  desenharGraficos(retratos);
   desenharRetratos(retratos);
   const desde = meta.ultimoSync ? new Date(meta.ultimoSync).getTime() : 0;
   const pendentes = [...estado.itens, ...estado.retratos]
@@ -244,6 +245,74 @@ function desenharGrafico(retratos) {
       <text x="${W - M}" y="${H - 6}" text-anchor="end">${escapar(retratos[retratos.length - 1].data)}</text>
       <text x="${M}" y="14">${meta.ocultar ? "••••" : escapar(eur.format(max))}</text>
     </svg>`;
+}
+
+let periodoGraficos = "mensal";
+function agregarPeriodo(retratos) {
+  if (periodoGraficos === "mensal") return retratos;
+  const porAno = new Map();
+  for (const r of retratos) porAno.set(r.data.slice(0, 4), r);
+  return [...porAno.values()];
+}
+function desenharGraficos(retratosTodos) {
+  const retratos = agregarPeriodo(retratosTodos);
+  const caixaVar = $("#grafico-variacao");
+  if (retratos.length < 2) {
+    caixaVar.innerHTML = `<p class="nota">Guarda pelo menos dois retratos ${periodoGraficos === "anual" ? "em anos diferentes" : ""} para veres a variação entre eles.</p>`;
+  } else {
+    const difs = retratos.slice(1).map((r, i) => ({ data: r.data, dif: r.liquido - retratos[i].liquido }));
+    const maxAbs = Math.max(...difs.map((d) => Math.abs(d.dif)), 1);
+    const W = 560, H = 200, M = 14, base = H / 2;
+    const bw = Math.min(64, (W - 2 * M) / difs.length * 0.6);
+    const passo = (W - 2 * M) / difs.length;
+    caixaVar.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Variação entre retratos">
+      <line x1="${M}" y1="${base}" x2="${W - M}" y2="${base}" stroke="#2a2f3a"></line>
+      ${difs.map((d, i) => {
+        const alt = Math.abs(d.dif) / maxAbs * (base - 34);
+        const x = M + passo * i + (passo - bw) / 2;
+        const y = d.dif >= 0 ? base - alt : base;
+        const cor = d.dif >= 0 ? "#7bc47f" : "#e07a6a";
+        const rotulo = meta.ocultar ? "••••" : (d.dif >= 0 ? "+" : "−") + eur.format(Math.abs(d.dif));
+        return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(alt, 2)}" rx="4" fill="${cor}"></rect>
+          <text x="${x + bw / 2}" y="${d.dif >= 0 ? y - 6 : y + alt + 16}" text-anchor="middle">${escapar(rotulo)}</text>
+          <text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${escapar(periodoGraficos === "anual" ? d.data.slice(0, 4) : d.data.slice(0, 7))}</text>`;
+      }).join("")}
+    </svg>`;
+  }
+
+  const caixaItens = $("#grafico-itens");
+  const comDetalhe = retratos.filter((r) => Array.isArray(r.itens) && r.itens.length);
+  const series = new Map();
+  for (const r of comDetalhe) for (const it of r.itens) {
+    if (it.valorEUR === null || it.valorEUR === undefined) continue;
+    if (!series.has(it.id)) series.set(it.id, { nome: it.nome, pontos: [] });
+    series.get(it.id).pontos.push({ data: r.data, valor: it.valorEUR });
+  }
+  const linhas = [...series.values()].filter((s) => s.pontos.length >= 2);
+  if (!linhas.length) {
+    caixaItens.innerHTML = '<p class="nota">Guarda retratos em meses diferentes para veres a evolução de cada item. Retratos antigos, só com totais, não entram aqui.</p>';
+    return;
+  }
+  const cores = ["#d8b36a", "#7bc47f", "#6aa8e0", "#e07a6a", "#b48ce0", "#5fc4b5", "#e0c46a", "#e08ab8"];
+  const datas = comDetalhe.map((r) => r.data);
+  const valores = linhas.flatMap((s) => s.pontos.map((p) => p.valor));
+  let min = Math.min(...valores, 0), max = Math.max(...valores, 0);
+  if (min === max) { min -= 1; max += 1; }
+  const W = 560, H = 210, M = 14;
+  const x = (data) => M + (datas.indexOf(data) / Math.max(datas.length - 1, 1)) * (W - 2 * M);
+  const y = (v) => H - 26 - ((v - min) / (max - min)) * (H - 52);
+  caixaItens.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Evolução por item">
+    ${linhas.map((s, i) => {
+      const cor = cores[i % cores.length];
+      const pontos = s.pontos.map((p) => `${x(p.data).toFixed(1)},${y(p.valor).toFixed(1)}`).join(" ");
+      return `<polyline points="${pontos}" fill="none" stroke="${cor}" stroke-width="2.5" stroke-linejoin="round"></polyline>
+        ${s.pontos.map((p) => `<circle cx="${x(p.data)}" cy="${y(p.valor)}" r="3.5" fill="${cor}"></circle>`).join("")}`;
+    }).join("")}
+    <text x="${M}" y="${H - 6}">${escapar(datas[0])}</text>
+    <text x="${W - M}" y="${H - 6}" text-anchor="end">${escapar(datas[datas.length - 1])}</text>
+  </svg>
+  <div class="legenda">${linhas.map((s, i) =>
+    `<span><i style="background:${cores[i % cores.length]}"></i>${escapar(s.nome)}</span>`).join("")}</div>`;
 }
 
 function desenharRetratos(retratos) {
@@ -584,6 +653,13 @@ async function iniciar() {
   document.querySelectorAll("[data-fechar]").forEach((b) =>
     b.addEventListener("click", () => b.closest("dialog").close()));
   $("#btn-sync").addEventListener("click", sincronizar);
+  document.querySelectorAll(".periodo-toggle button").forEach((b) => {
+    b.addEventListener("click", () => {
+      periodoGraficos = b.dataset.periodo;
+      document.querySelectorAll(".periodo-toggle button").forEach((x) => x.classList.toggle("ativo", x === b));
+      desenhar();
+    });
+  });
   document.querySelectorAll(".menu-fundo button").forEach((b) => {
     b.addEventListener("click", () => {
       document.querySelectorAll(".menu-fundo button").forEach((x) => x.classList.toggle("ativo", x === b));
