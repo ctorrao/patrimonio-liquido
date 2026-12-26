@@ -744,6 +744,40 @@ async function sincronizar() {
   }
 }
 
+async function reverterDoDrive() {
+  if (!window.APP_CONFIG.googleClientId) {
+    mensagem("Sincronização ainda não configurada (falta o Client ID).");
+    return;
+  }
+  if (!confirm("Descartar todas as alterações locais por sincronizar e substituir os dados deste aparelho pelos que estão no Google Drive? Esta ação não pode ser anulada."))
+    return;
+  const btn = $("#btn-reverter-drive");
+  btn.disabled = true;
+  try {
+    await obterToken();
+    const nome = window.APP_CONFIG.driveFileName;
+    let fileId = meta.driveFileId;
+    if (!fileId) {
+      const q = encodeURIComponent(`name='${nome}'`);
+      const lista = await (await driveFetch(
+        `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`)).json();
+      fileId = lista.files?.[0]?.id || null;
+    }
+    if (!fileId) { mensagem("Não há dados guardados no Drive."); return; }
+    const remoto = await (await driveFetch(
+      `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`)).json();
+    estado = { itens: remoto?.itens || [], retratos: remoto?.retratos || [], fire: remoto?.fire };
+    meta.driveFileId = fileId;
+    meta.ultimoSync = new Date().toISOString();
+    await guardar(); desenhar();
+    mensagem("Alterações locais descartadas. Dados carregados do Google Drive.");
+  } catch (e) {
+    mensagem("Reversão falhou: " + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 /* ---------- arranque ---------- */
 async function iniciar() {
   const dados = await bdLer("dados");
@@ -794,6 +828,7 @@ async function iniciar() {
   document.querySelectorAll("[data-fechar]").forEach((b) =>
     b.addEventListener("click", () => b.closest("dialog").close()));
   $("#btn-sync").addEventListener("click", sincronizar);
+  $("#btn-reverter-drive").addEventListener("click", reverterDoDrive);
   document.querySelectorAll(".periodo-toggle button").forEach((b) => {
     b.addEventListener("click", () => {
       periodoGraficos = b.dataset.periodo;
