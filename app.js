@@ -384,16 +384,17 @@ function desenharFire(t) {
   const anoAtual = new Date().getFullYear();
   $("#fire-resultados").innerHTML = cenarios.map((c) => {
     if (c.mesesMeta === null)
-      return `<div class="retrato"><div><b style="color:${c.cor}">${c.nome} (${String(c.rent).replace(".", ",")}%)</b></div><div>mais de 60 anos</div></div>`;
+      return `<div class="fire-linha"><div class="fire-topo"><b style="color:${c.cor}">${c.nome} (${String(c.rent).replace(".", ",")}%)</b><strong>mais de 60 anos</strong></div></div>`;
     const anos = c.mesesMeta / 12;
     const ano = anoAtual + Math.floor(anos);
     const idade = Math.round(idadeAtual(cfg) + anos);
     const fim = c.mesesFim === null
-      ? "o dinheiro não acaba (80+ anos)"
-      : `dinheiro até ${anoAtual + Math.floor(c.mesesFim / 12)} · aos ${Math.round(idadeAtual(cfg) + c.mesesFim / 12)} anos`;
-    return `<div class="retrato"><div><b style="color:${c.cor}">${c.nome} (${String(c.rent).replace(".", ",")}%)</b>
-      <small>${anos < 1 ? "menos de 1 ano" : anos.toFixed(1).replace(".", ",") + " anos"} · ${fim}</small></div>
-      <div><strong>${c.mesesMeta === 0 ? "já lá estás 🎉" : ano + " · aos " + idade + " anos"}</strong></div></div>`;
+      ? "o dinheiro não acaba"
+      : `dinheiro até ${anoAtual + Math.floor(c.mesesFim / 12)} (${Math.round(idadeAtual(cfg) + c.mesesFim / 12)} anos)`;
+    return `<div class="fire-linha">
+      <div class="fire-topo"><b style="color:${c.cor}">${c.nome} (${String(c.rent).replace(".", ",")}%)</b>
+      <strong>${c.mesesMeta === 0 ? "já lá estás 🎉" : ano + " (" + idade + " anos)"}</strong></div>
+      <div class="fire-baixo"><small>${anos < 1 ? "menos de 1 ano" : "em " + anos.toFixed(1).replace(".", ",") + " anos"}</small><small>${fim}</small></div></div>`;
   }).join("");
   const media = cenarios.find((c) => c.nome === "Média");
   const maxAno = Math.max(media.pontos[media.pontos.length - 1].ano, 5);
@@ -407,8 +408,15 @@ function desenharFire(t) {
     ${cenarios.map((c) => `<polyline points="${c.pontos.map((p) => `${x(p.ano).toFixed(1)},${y(p.valor).toFixed(1)}`).join(" ")}"
       fill="none" stroke="${c.cor}" stroke-width="2.5" stroke-linejoin="round"></polyline>
       ${c.mesesMeta !== null && c.mesesMeta > 0 ? `<circle cx="${x(c.mesesMeta / 12)}" cy="${y(meta)}" r="4.5" fill="${c.cor}"></circle>` : ""}`).join("")}
-    <text x="${M}" y="${H - 6}">${anoAtual}</text>
-    <text x="${W - M}" y="${H - 6}" text-anchor="end">${anoAtual + maxAno}</text>
+    ${(() => {
+      const passo = maxAno <= 15 ? 2 : maxAno <= 35 ? 5 : 10;
+      let marcas = "";
+      for (let a = 0; a <= maxAno; a += passo) {
+        marcas += `<line x1="${x(a)}" y1="${H - 26}" x2="${x(a)}" y2="14" stroke="#2a2f3a" stroke-width="1"></line>
+          <text x="${x(a)}" y="${H - 6}" text-anchor="middle">${anoAtual + a}</text>`;
+      }
+      return marcas;
+    })()}
   </svg>
   <div class="legenda">${cenarios.map((c) => `<span><i style="background:${c.cor}"></i>${c.nome}</span>`).join("")}</div>`;
 }

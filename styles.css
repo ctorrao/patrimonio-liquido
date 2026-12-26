@@ -111,3 +111,13 @@ main{padding-bottom:96px}
 #vista-fire input:not([type=checkbox]){width:100%;box-sizing:border-box;margin-top:5px;padding:10px 12px;border-radius:10px;border:1px solid #2a2f3a;background:#0e1014;color:#f0f2f5;font:inherit}
 
 #vista-fire input[type=date]{color-scheme:dark}
+
+.fire-linha{padding:8px 0;border-bottom:1px solid #232833}
+.fire-linha:last-child{border-bottom:none;padding-bottom:2px}
+.fire-topo{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.fire-topo b{font-size:1rem}
+.fire-topo strong{white-space:nowrap}
+.fire-linha small{color:#9aa3b2;font-size:.82rem}
+
+.fire-baixo{display:flex;justify-content:space-between;gap:12px}
+.fire-baixo small:last-child{text-align:right}
