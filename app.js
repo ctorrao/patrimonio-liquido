@@ -125,6 +125,9 @@ function desenhar() {
   $("#valor-liquido").textContent = fmtEUR(t.liquido);
   $("#valor-ativos").textContent = fmtEUR(t.ativos);
   $("#valor-dividas").textContent = fmtEUR(t.dividas);
+  const imoveis = itensAtivos().filter((i) => i.tipo === "imovel")
+    .reduce((s, i) => s + (emEUR(i) || 0), 0);
+  $("#valor-sem-imoveis").textContent = fmtEUR(t.liquido - imoveis);
   $("#btn-ocultar").innerHTML = meta.ocultar
     ? '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="#d8b36a" stroke-width="2.2"/><rect x="4.5" y="10" width="15" height="10.5" rx="2.5" fill="#d8b36a"/><text x="12" y="18.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#17130a" font-family="system-ui,sans-serif">$</text></svg>'
     : '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 9.6-1.6" fill="none" stroke="#9aa3b2" stroke-width="2.2"/><rect x="4.5" y="10" width="15" height="10.5" rx="2.5" fill="#9aa3b2"/><text x="12" y="18.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#171a21" font-family="system-ui,sans-serif">$</text></svg>';
@@ -134,13 +137,19 @@ function desenhar() {
   const retratos = retratosAtivos();
   const ultimo = retratos[retratos.length - 1];
   if (ultimo) {
-    const dif = t.liquido - ultimo.liquido;
-    const pct = ultimo.liquido !== 0 ? (dif / Math.abs(ultimo.liquido)) * 100 : 0;
-    const classe = dif >= 0 ? "sobe" : "desce";
-    const sinal = dif >= 0 ? "+" : "−";
-    $("#variacao").innerHTML =
-      `<span class="${classe}">${sinal}${fmtEUR(Math.abs(dif))} (${sinal}${Math.abs(pct).toFixed(1).replace(".", ",")}%)</span>` +
-      ` desde o retrato de ${escapar(ultimo.data)}`;
+    const dif = Math.round((t.liquido - ultimo.liquido) * 100) / 100;
+    if (Math.abs(dif) < 0.05) { // tolera arredondamentos de cêntimos (ex.: itens conjuntos)
+      $("#variacao").textContent = ultimo.data === hojeISO()
+        ? "Sem alterações desde o retrato de hoje."
+        : `Sem alterações desde o retrato de ${ultimo.data}.`;
+    } else {
+      const pct = ultimo.liquido !== 0 ? (dif / Math.abs(ultimo.liquido)) * 100 : 0;
+      const classe = dif > 0 ? "sobe" : "desce";
+      const sinal = dif > 0 ? "+" : "−";
+      $("#variacao").innerHTML =
+        `<span class="${classe}">${sinal}${fmtEUR(Math.abs(dif))} (${sinal}${Math.abs(pct).toFixed(1).replace(".", ",")}%)</span>` +
+        ` desde o retrato de ${escapar(ultimo.data)}`;
+    }
   } else {
     $("#variacao").textContent = itensAtivos().length
       ? "Guarda um retrato para começares a ver a evolução." : "";
