@@ -864,7 +864,7 @@ function fundir(local, remoto) {
            retratos: fundirLista(local.retratos, remoto?.retratos), fire };
 }
 async function sincronizar() {
-  if (!window.APP_CONFIG.googleClientId) {
+  if (!clientIdGoogle()) {
     mensagem("Sincronização ainda não configurada (falta o Client ID).");
     return;
   }
@@ -915,7 +915,7 @@ async function sincronizar() {
 }
 
 async function reverterDoDrive() {
-  if (!window.APP_CONFIG.googleClientId) {
+  if (!clientIdGoogle()) {
     mensagem("Sincronização ainda não configurada (falta o Client ID).");
     return;
   }
