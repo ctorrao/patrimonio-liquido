@@ -584,7 +584,13 @@ async function iniciar() {
   document.querySelectorAll("[data-fechar]").forEach((b) =>
     b.addEventListener("click", () => b.closest("dialog").close()));
   $("#btn-sync").addEventListener("click", sincronizar);
-  $("#btn-config").addEventListener("click", () => $("#dlg-config").showModal());
+  document.querySelectorAll(".menu-fundo button").forEach((b) => {
+    b.addEventListener("click", () => {
+      document.querySelectorAll(".menu-fundo button").forEach((x) => x.classList.toggle("ativo", x === b));
+      for (const v of ["home", "graficos", "config"]) $("#vista-" + v).hidden = v !== b.dataset.vista;
+      window.scrollTo(0, 0);
+    });
+  });
   $("#btn-exportar-json").addEventListener("click", exportarJSON);
   $("#btn-exportar-csv").addEventListener("click", exportarCSV);
   $("#input-csv").addEventListener("change", (e) => {

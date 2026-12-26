@@ -86,5 +86,11 @@ svg text{fill:var(--suave);font-size:11px}
 
 #btn-ocultar{display:flex;align-items:center;justify-content:center}
 
-#btn-config{display:flex;align-items:center;justify-content:center}
 .config-titulo{font-size:.85rem;color:var(--suave);text-transform:uppercase;letter-spacing:.07em;margin:0 0 10px}
+
+main{padding-bottom:96px}
+.menu-fundo{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(18,20,25,.96);border-top:1px solid #2a2f3a;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:50}
+.menu-fundo button{flex:1;background:none;border:none;color:#9aa3b2;font:inherit;font-size:.8rem;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px}
+.menu-fundo button.ativo{color:#d8b36a}
+.menu-icone{font-size:1.25rem;line-height:1}
+.placeholder{text-align:center;padding:48px 20px}
