@@ -101,3 +101,6 @@ main{padding-bottom:96px}
 .periodo-toggle{display:flex;background:#171a21;border:1px solid #2a2f3a;border-radius:999px;padding:4px;margin:0 0 14px}
 .periodo-toggle button{flex:1;background:none;border:none;color:#9aa3b2;font:inherit;padding:8px 0;border-radius:999px}
 .periodo-toggle button.ativo{background:#d8b36a;color:#17130a;font-weight:700}
+
+.dica-btn{background:none;border:none;color:#d8b36a;font-size:.95rem;padding:0 2px;vertical-align:middle}
+.dica-texto{background:#171a21;border:1px solid #2a2f3a;border-left:3px solid #d8b36a;border-radius:10px;padding:10px 12px}

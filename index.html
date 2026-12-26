@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=11">
-<script src="config.js?v=11"></script>
+<link rel="stylesheet" href="styles.css?v=12">
+<script src="config.js?v=12"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -92,11 +92,43 @@
     <p class="nota">Os dados ficam neste aparelho. A sincronização guarda uma cópia na pasta oculta da aplicação no teu Google Drive; nada é enviado para mais lado nenhum.</p>
   </section>
 </div>
+
+<div id="vista-fire" class="vista" hidden>
+  <section class="cartao">
+    <h2>Simulação FIRE</h2>
+    <p class="nota">Quando é que o património chega para viveres dele? Valores de hoje, sem inflação — as rentabilidades são reais.</p>
+    <div class="linha-2">
+      <label>Despesa anual desejada (€) <button type="button" class="dica-btn" data-dica="Quanto queres gastar por ano quando atingires o FIRE, em valores de hoje." aria-label="Explicação: Despesa anual desejada (€)">ⓘ</button><input id="fire-despesa" inputmode="decimal" placeholder="24000"></label>
+      <label>Taxa de levantamento (%) <button type="button" class="dica-btn" data-dica="Percentagem do património que levantas por ano. 4% é a regra clássica; 3% é mais conservador e pede uma meta maior." aria-label="Explicação: Taxa de levantamento (%)">ⓘ</button><input id="fire-taxa" inputmode="decimal" placeholder="4"></label>
+    </div>
+    <p id="fire-meta" class="nota"></p>
+    <label class="caixa"><input id="fire-excluir-imovel" type="checkbox" checked> Excluir o imóvel do ponto de partida <button type="button" class="dica-btn" data-dica="A casa onde vives não paga despesas. Excluí-la dá uma simulação mais realista; desliga se pensas vender ou arrendar." aria-label="Explicação: excluir imóvel">ⓘ</button></label>
+    <p id="fire-dica" class="nota dica-texto" hidden></p>
+    <div class="linha-2">
+      <label>Poupança mensal (€) <button type="button" class="dica-btn" data-dica="Quanto consegues poupar e investir por mês, a partir de agora." aria-label="Explicação: Poupança mensal (€)">ⓘ</button><input id="fire-poupanca" inputmode="decimal" placeholder="500"></label>
+      <label>Crescimento da poupança (%/ano) <button type="button" class="dica-btn" data-dica="Quanto a poupança mensal aumenta por ano, por exemplo com subidas de salário. 0% mantém o valor fixo." aria-label="Explicação: Crescimento da poupança (%/ano)">ⓘ</button><input id="fire-crescimento" inputmode="decimal" placeholder="2"></label>
+    </div>
+    <div class="linha-2">
+      <label>Idade atual <button type="button" class="dica-btn" data-dica="Serve para mostrar com que idade atinges a meta em cada cenário." aria-label="Explicação: Idade atual">ⓘ</button><input id="fire-idade" inputmode="numeric" placeholder="40"></label>
+      <label>Rentabilidade média (%/ano) <button type="button" class="dica-btn" data-dica="Retorno anual esperado no cenário central, já descontada a inflação. 7% é uma referência comum para ações globais." aria-label="Explicação: Rentabilidade média (%/ano)">ⓘ</button><input id="fire-rent-media" inputmode="decimal" placeholder="7"></label>
+    </div>
+    <div class="linha-2">
+      <label>Pessimista (%/ano) <button type="button" class="dica-btn" data-dica="Retorno anual no cenário mau — mercados fracos durante muitos anos." aria-label="Explicação: Pessimista (%/ano)">ⓘ</button><input id="fire-rent-pess" inputmode="decimal" placeholder="4"></label>
+      <label>Otimista (%/ano) <button type="button" class="dica-btn" data-dica="Retorno anual no cenário bom — mercados fortes durante muitos anos." aria-label="Explicação: Otimista (%/ano)">ⓘ</button><input id="fire-rent-otim" inputmode="decimal" placeholder="10"></label>
+    </div>
+  </section>
+  <section class="cartao">
+    <h2>Projeção</h2>
+    <div id="fire-resultados"></div>
+    <div id="fire-grafico"></div>
+  </section>
+</div>
 </main>
 
 <nav class="menu-fundo" aria-label="Navegação">
   <button type="button" data-vista="home" class="ativo"><span class="menu-icone">⌂</span>Home</button>
   <button type="button" data-vista="graficos"><span class="menu-icone">▦</span>Gráficos</button>
+  <button type="button" data-vista="fire"><span class="menu-icone">♨</span>FIRE</button>
   <button type="button" data-vista="config"><span class="menu-icone">⚙</span>Configurações</button>
 </nav>
 
@@ -170,6 +202,6 @@
 
 
 <p id="mensagem" role="status"></p>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

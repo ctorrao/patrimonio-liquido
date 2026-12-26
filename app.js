@@ -17,7 +17,7 @@ const TIPOS = {
 const MOEDAS = ["EUR","USD","GBP","CHF","SEK","NOK","DKK","PLN","CAD","AUD","JPY"];
 const DIA = 86400000;
 
-let estado = { itens: [], retratos: [] };
+let estado = { itens: [], retratos: [], fire: null };
 let meta = { ultimoSync: null, driveFileId: null, ocultar: false, taxas: null };
 let taxas = { EUR: 1 };        // 1 EUR = taxas[moeda] unidades da moeda
 let taxasData = null, taxasFonte = null;
@@ -159,6 +159,7 @@ function desenhar() {
   desenharDistribuicao(t);
   desenharGrafico(retratos);
   desenharGraficos(retratos);
+  desenharFire(t);
   desenharRetratos(retratos);
   const desde = meta.ultimoSync ? new Date(meta.ultimoSync).getTime() : 0;
   const pendentes = [...estado.itens, ...estado.retratos]
@@ -315,6 +316,71 @@ function desenharGraficos(retratosTodos) {
     `<span><i style="background:${cores[i % cores.length]}"></i>${escapar(s.nome)}</span>`).join("")}</div>`;
 }
 
+/* ---------- FIRE ---------- */
+const FIRE_PADRAO = { despesa: 24000, taxa: 4, excluirImovel: true, poupanca: 500,
+  crescimento: 2, idade: 40, rentMedia: 7, rentPess: 4, rentOtim: 10 };
+const FIRE_CAMPOS = [["despesa", "#fire-despesa"], ["taxa", "#fire-taxa"],
+  ["poupanca", "#fire-poupanca"], ["crescimento", "#fire-crescimento"],
+  ["idade", "#fire-idade"], ["rentMedia", "#fire-rent-media"],
+  ["rentPess", "#fire-rent-pess"], ["rentOtim", "#fire-rent-otim"]];
+function fireConfig() { return { ...FIRE_PADRAO, ...(estado.fire || {}) }; }
+function simularFire(inicial, meta, poupanca, crescimento, rentAnual) {
+  const pontos = [{ ano: 0, valor: inicial }];
+  let valor = inicial, poup = poupanca, mesesMeta = inicial >= meta ? 0 : null;
+  const rentMes = Math.pow(1 + rentAnual / 100, 1 / 12) - 1;
+  for (let mes = 1; mes <= 60 * 12; mes++) {
+    valor = valor * (1 + rentMes) + poup;
+    if (mes % 12 === 0) { pontos.push({ ano: mes / 12, valor }); poup *= 1 + crescimento / 100; }
+    if (mesesMeta === null && valor >= meta) mesesMeta = mes;
+    if (mesesMeta !== null && mes >= mesesMeta + 24) break;
+  }
+  return { pontos, mesesMeta };
+}
+function desenharFire(t) {
+  const cfg = fireConfig();
+  for (const [campo, sel] of FIRE_CAMPOS)
+    if (document.activeElement !== $(sel)) $(sel).value = String(cfg[campo]).replace(".", ",");
+  $("#fire-excluir-imovel").checked = cfg.excluirImovel;
+  const meta = cfg.taxa > 0 ? cfg.despesa / (cfg.taxa / 100) : 0;
+  const imovel = itensAtivos().filter((i) => i.tipo === "imovel")
+    .reduce((s, i) => s + (emEUR(i) ?? 0), 0);
+  const inicial = t.liquido - (cfg.excluirImovel ? imovel : 0);
+  $("#fire-meta").textContent = meta > 0
+    ? `Meta: ${fmtEUR(meta)} (${(100 / cfg.taxa).toFixed(1).replace(".", ",")}× a despesa anual) · Ponto de partida: ${fmtEUR(inicial)}`
+    : "Preenche a despesa anual e a taxa de levantamento.";
+  const cenarios = [
+    { nome: "Pessimista", rent: cfg.rentPess, cor: "#e07a6a" },
+    { nome: "Média", rent: cfg.rentMedia, cor: "#d8b36a" },
+    { nome: "Otimista", rent: cfg.rentOtim, cor: "#7bc47f" }
+  ].map((c) => ({ ...c, ...simularFire(inicial, meta, cfg.poupanca, cfg.crescimento, c.rent) }));
+  const anoAtual = new Date().getFullYear();
+  $("#fire-resultados").innerHTML = cenarios.map((c) => {
+    if (c.mesesMeta === null)
+      return `<div class="retrato"><div><b style="color:${c.cor}">${c.nome} (${String(c.rent).replace(".", ",")}%)</b></div><div>mais de 60 anos</div></div>`;
+    const anos = c.mesesMeta / 12;
+    const ano = anoAtual + Math.floor(anos);
+    const idade = Math.round(cfg.idade + anos);
+    return `<div class="retrato"><div><b style="color:${c.cor}">${c.nome} (${String(c.rent).replace(".", ",")}%)</b>
+      <small>${anos < 1 ? "menos de 1 ano" : anos.toFixed(1).replace(".", ",") + " anos"}</small></div>
+      <div><strong>${c.mesesMeta === 0 ? "já lá estás 🎉" : ano + " · aos " + idade + " anos"}</strong></div></div>`;
+  }).join("");
+  const maxAno = Math.max(...cenarios.map((c) => c.pontos[c.pontos.length - 1].ano), 5);
+  const maxValor = Math.max(meta, ...cenarios.flatMap((c) => c.pontos.map((p) => p.valor))) * 1.05;
+  const W = 560, H = 230, M = 14;
+  const x = (ano) => M + (ano / maxAno) * (W - 2 * M);
+  const y = (v) => H - 26 - (Math.max(v, 0) / maxValor) * (H - 52);
+  $("#fire-grafico").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Projeção FIRE">
+    <line x1="${M}" y1="${y(meta)}" x2="${W - M}" y2="${y(meta)}" stroke="#9aa3b2" stroke-dasharray="5 4"></line>
+    <text x="${W - M}" y="${y(meta) - 6}" text-anchor="end">meta ${meta.ocultar ? "••••" : escapar(eur.format(meta))}</text>
+    ${cenarios.map((c) => `<polyline points="${c.pontos.map((p) => `${x(p.ano).toFixed(1)},${y(p.valor).toFixed(1)}`).join(" ")}"
+      fill="none" stroke="${c.cor}" stroke-width="2.5" stroke-linejoin="round"></polyline>
+      ${c.mesesMeta !== null && c.mesesMeta > 0 ? `<circle cx="${x(c.mesesMeta / 12)}" cy="${y(meta)}" r="4.5" fill="${c.cor}"></circle>` : ""}`).join("")}
+    <text x="${M}" y="${H - 6}">${anoAtual}</text>
+    <text x="${W - M}" y="${H - 6}" text-anchor="end">${anoAtual + maxAno}</text>
+  </svg>
+  <div class="legenda">${cenarios.map((c) => `<span><i style="background:${c.cor}"></i>${c.nome}</span>`).join("")}</div>`;
+}
+
 function desenharRetratos(retratos) {
   const seccao = $("#seccao-retratos");
   seccao.hidden = retratos.length === 0;
@@ -425,7 +491,7 @@ function descarregar(nome, conteudo, tipo) {
 }
 function exportarJSON() {
   descarregar("patrimonio-liquido-" + hojeISO() + ".json",
-    JSON.stringify({ itens: itensAtivos(), retratos: retratosAtivos() }, null, 2),
+    JSON.stringify({ itens: itensAtivos(), retratos: retratosAtivos(), fire: estado.fire }, null, 2),
     "application/json");
 }
 function celulaCSV(v) {
@@ -523,7 +589,7 @@ async function importarJSON(ficheiro) {
     const dados = JSON.parse(await ficheiro.text());
     if (!Array.isArray(dados.itens)) throw new Error("formato");
     if (!confirm("Substituir os dados atuais pelos do ficheiro JSON?")) return;
-    estado = { itens: dados.itens, retratos: Array.isArray(dados.retratos) ? dados.retratos : [] };
+    estado = { itens: dados.itens, retratos: Array.isArray(dados.retratos) ? dados.retratos : [], fire: dados.fire || null };
     await guardar(); desenhar(); mensagem("JSON importado.");
   } catch { mensagem("Ficheiro JSON inválido."); }
 }
@@ -572,8 +638,9 @@ function fundir(local, remoto) {
     }
     return [...mapa.values()];
   };
+  const fire = (remoto?.fire?.atualizadoEm || 0) > (local.fire?.atualizadoEm || 0) ? remoto.fire : local.fire;
   return { itens: fundirLista(local.itens, remoto?.itens),
-           retratos: fundirLista(local.retratos, remoto?.retratos) };
+           retratos: fundirLista(local.retratos, remoto?.retratos), fire };
 }
 async function sincronizar() {
   if (!window.APP_CONFIG.googleClientId) {
@@ -642,6 +709,27 @@ async function iniciar() {
   $("#btn-novo").addEventListener("click", () => abrirItem(null));
   $("#btn-atualizar").addEventListener("click", abrirAtualizar);
   $("#btn-retrato").addEventListener("click", guardarRetrato);
+  const guardarFire = async () => {
+    const cfg = fireConfig();
+    for (const [campo, sel] of FIRE_CAMPOS) {
+      const v = parseFloat($(sel).value.replace(",", "."));
+      if (!Number.isNaN(v)) cfg[campo] = v;
+    }
+    cfg.excluirImovel = $("#fire-excluir-imovel").checked;
+    estado.fire = { ...cfg, atualizadoEm: Date.now() };
+    await guardar(); desenhar();
+  };
+  for (const [, sel] of FIRE_CAMPOS) $(sel).addEventListener("change", guardarFire);
+  $("#fire-excluir-imovel").addEventListener("change", guardarFire);
+  document.querySelectorAll(".dica-btn").forEach((b) => {
+    b.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      const caixa = $("#fire-dica");
+      const mesma = !caixa.hidden && caixa.textContent === b.dataset.dica;
+      caixa.textContent = b.dataset.dica;
+      caixa.hidden = mesma;
+    });
+  });
   $("#form-item").addEventListener("submit", guardarItem);
   $("#form-atualizar").addEventListener("submit", guardarSaldos);
   $("#form-importar").addEventListener("submit", confirmarImportacao);
@@ -663,7 +751,7 @@ async function iniciar() {
   document.querySelectorAll(".menu-fundo button").forEach((b) => {
     b.addEventListener("click", () => {
       document.querySelectorAll(".menu-fundo button").forEach((x) => x.classList.toggle("ativo", x === b));
-      for (const v of ["home", "graficos", "config"]) $("#vista-" + v).hidden = v !== b.dataset.vista;
+      for (const v of ["home", "graficos", "fire", "config"]) $("#vista-" + v).hidden = v !== b.dataset.vista;
       window.scrollTo(0, 0);
     });
   });
