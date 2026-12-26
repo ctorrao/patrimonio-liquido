@@ -186,8 +186,9 @@ function desenharItens() {
     for (const it of doLado.sort((a, b) => (emEUR(b) ?? 0) - (emEUR(a) ?? 0))) {
       const v = emEUR(it);
       const dias = Math.floor((Date.now() - it.atualizadoEm) / DIA);
+      const quando = dias <= 0 ? "hoje" : dias === 1 ? "ontem" : `há ${dias} dias`;
       const detalhes = [TIPOS[it.tipo].nome, it.instituicao,
-        dias >= 30 ? `<span class="velho">por rever há ${dias} dias</span>` : null]
+        dias >= 30 ? `<span class="velho">atualizado ${quando}</span>` : `atualizado ${quando}`]
         .filter(Boolean).join(" · ");
       html += `<div class="item" data-id="${it.id}" role="button" tabindex="0">
         <div class="nome"><b><span class="nome-texto">${escapar(it.nome)}</span>${it.conjunto ? '<span class="etiqueta">conjunto</span>' : ""}</b>
