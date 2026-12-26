@@ -506,12 +506,23 @@ function desenharRetratos(retratos) {
   const seccao = $("#seccao-retratos");
   seccao.hidden = retratos.length === 0;
   if (seccao.hidden) return;
-  $("#lista-retratos").innerHTML = [...retratos].reverse().map((r) =>
-    `<button type="button" class="retrato retrato-clicavel" data-abrir-retrato="${r.id}">
-     <div><b>${escapar(r.data)}</b>${r.rotulo ? ` <small>${escapar(r.rotulo)}</small>` : ""}
+  $("#lista-retratos").innerHTML = [...retratos].reverse().map((r, idx, arr) => {
+    const anterior = arr[idx + 1];
+    let difHtml = "";
+    if (anterior) {
+      const dif = Math.round((r.liquido - anterior.liquido) * 100) / 100;
+      if (Math.abs(dif) >= 0.05) {
+        const abs = Math.abs(dif);
+        const curto = abs >= 1000 ? (abs / 1000).toFixed(abs >= 10000 ? 0 : 1).replace(".", ",") + "k"
+          : String(Math.round(abs));
+        difHtml = `<small class="${dif > 0 ? "sobe" : "desce"}">${meta.ocultar ? "••••" : (dif > 0 ? "+" : "−") + curto + " €"}</small>`;
+      }
+    }
+    return `<button type="button" class="retrato retrato-clicavel" data-abrir-retrato="${r.id}">
+     <div><b>${escapar(r.data)}</b>${r.rotulo ? ` <small class="rotulo-inline">${escapar(r.rotulo)}</small>` : ""}
      <small>Ativos ${fmtEUR(r.ativos)} · Dívidas ${fmtEUR(r.dividas)}</small></div>
-     <div><strong>${fmtEUR(r.liquido)}</strong></div></button>`
-  ).join("");
+     <div class="retrato-valor"><strong>${fmtEUR(r.liquido)}</strong>${difHtml}</div></button>`;
+  }).join("");
   document.querySelectorAll("[data-abrir-retrato]").forEach((b) => {
     b.addEventListener("click", () => abrirRetrato(b.dataset.abrirRetrato));
   });

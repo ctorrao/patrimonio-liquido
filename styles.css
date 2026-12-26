@@ -142,3 +142,7 @@ main{padding-bottom:96px}
 
 .filtro-tipo{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid #232833;font-size:1rem;cursor:pointer}
 .filtro-tipo input{width:20px;height:20px;accent-color:#d8b36a}
+
+.retrato-valor{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+
+.retrato small.rotulo-inline{display:inline}
