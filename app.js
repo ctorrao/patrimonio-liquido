@@ -335,7 +335,13 @@ async function guardarRetrato() {
     ativos: Math.round(t.ativos * 100) / 100,
     dividas: Math.round(t.dividas * 100) / 100,
     liquido: Math.round(t.liquido * 100) / 100,
-    taxasData, criadoEm: Date.now(), atualizadoEm: Date.now(), apagado: false
+    taxasData,
+    itens: itensAtivos().map((it) => ({
+      id: it.id, nome: it.nome, tipo: it.tipo, moeda: it.moeda,
+      saldo: it.saldo, conjunto: !!it.conjunto,
+      valorEUR: emEUR(it) === null ? null : Math.round(emEUR(it) * 100) / 100
+    })),
+    criadoEm: Date.now(), atualizadoEm: Date.now(), apagado: false
   });
   await guardar(); desenhar(); mensagem("Retrato guardado.");
 }
