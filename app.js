@@ -25,11 +25,11 @@ let itemEmEdicao = null, importacaoPendente = [];
 
 /* ---------- utilidades ---------- */
 const $ = (s) => document.querySelector(s);
-const eur = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
+const eur = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", useGrouping: "always" });
 function fmtEUR(v) { return meta.ocultar ? "•••• €" : eur.format(v); }
 function fmtMoeda(v, m) {
   if (meta.ocultar) return "••••";
-  try { return new Intl.NumberFormat("pt-PT", { style: "currency", currency: m }).format(v); }
+  try { return new Intl.NumberFormat("pt-PT", { style: "currency", currency: m, useGrouping: "always" }).format(v); }
   catch { return v.toFixed(2) + " " + m; }
 }
 function parseNumero(txt) {
