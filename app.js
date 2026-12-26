@@ -317,7 +317,7 @@ function desenharGraficos(retratosTodos) {
 }
 
 /* ---------- FIRE ---------- */
-const FIRE_PADRAO = { despesa: 24000, taxa: 4, excluirImovel: true, poupanca: 500,
+const FIRE_PADRAO = { despesa: 24000, taxa: 3, excluirImovel: true, poupanca: 500,
   crescimento: 2, idade: 40, rentMedia: 7, rentPess: 4, rentOtim: 10 };
 const FIRE_CAMPOS = [["despesa", "#fire-despesa"], ["taxa", "#fire-taxa"],
   ["poupanca", "#fire-poupanca"], ["crescimento", "#fire-crescimento"],
