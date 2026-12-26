@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=30">
-<script src="config.js?v=30"></script>
+<link rel="stylesheet" href="styles.css?v=31">
+<script src="config.js?v=31"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -144,6 +144,16 @@
   <div class="acoes"><button id="btn-fechar-dica" type="button">Fechar</button></div>
 </dialog>
 
+<dialog id="dlg-retrato">
+  <h2 id="dlg-retrato-titulo"></h2>
+  <p id="dlg-retrato-resumo" class="nota"></p>
+  <div id="dlg-retrato-itens"></div>
+  <div class="acoes">
+    <button id="btn-apagar-retrato" type="button" class="perigo">Apagar retrato</button>
+    <button id="btn-fechar-retrato" type="button">Fechar</button>
+  </div>
+</dialog>
+
 <dialog id="dlg-item">
   <form id="form-item" method="dialog">
     <h2 id="dlg-item-titulo">Novo item</h2>
@@ -214,6 +224,6 @@
 
 
 <p id="mensagem" role="status"></p>
-<script src="app.js?v=30"></script>
+<script src="app.js?v=31"></script>
 </body>
 </html>

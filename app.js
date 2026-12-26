@@ -432,24 +432,35 @@ function desenharFire(t) {
   <div class="legenda">${cenarios.map((c) => `<span><i style="background:${c.cor}"></i>${c.nome}</span>`).join("")}</div>`;
 }
 
+let retratoAberto = null;
 function desenharRetratos(retratos) {
   const seccao = $("#seccao-retratos");
   seccao.hidden = retratos.length === 0;
   if (seccao.hidden) return;
   $("#lista-retratos").innerHTML = [...retratos].reverse().map((r) =>
-    `<div class="retrato"><div><b>${escapar(r.rotulo || r.data)}</b>
+    `<button type="button" class="retrato retrato-clicavel" data-abrir-retrato="${r.id}">
+     <div><b>${escapar(r.data)}</b>${r.rotulo ? ` <small>${escapar(r.rotulo)}</small>` : ""}
      <small>Ativos ${fmtEUR(r.ativos)} · Dívidas ${fmtEUR(r.dividas)}</small></div>
-     <div><strong>${fmtEUR(r.liquido)}</strong>
-     <button type="button" data-apagar-retrato="${r.id}" aria-label="Apagar retrato">✕</button></div></div>`
+     <div><strong>${fmtEUR(r.liquido)}</strong></div></button>`
   ).join("");
-  document.querySelectorAll("[data-apagar-retrato]").forEach((b) => {
-    b.addEventListener("click", async () => {
-      const r = estado.retratos.find((x) => x.id === b.dataset.apagarRetrato);
-      if (!r || !confirm("Apagar este retrato?")) return;
-      r.apagado = true; r.atualizadoEm = Date.now();
-      await guardar(); desenhar(); mensagem("Retrato apagado.");
-    });
+  document.querySelectorAll("[data-abrir-retrato]").forEach((b) => {
+    b.addEventListener("click", () => abrirRetrato(b.dataset.abrirRetrato));
   });
+}
+function abrirRetrato(id) {
+  const r = estado.retratos.find((x) => x.id === id);
+  if (!r) return;
+  retratoAberto = r;
+  $("#dlg-retrato-titulo").textContent = "Retrato de " + r.data + (r.rotulo ? " · " + r.rotulo : "");
+  $("#dlg-retrato-resumo").textContent =
+    `Líquido ${fmtEUR(r.liquido)} · Ativos ${fmtEUR(r.ativos)} · Dívidas ${fmtEUR(r.dividas)}`;
+  $("#dlg-retrato-itens").innerHTML = (r.itens && r.itens.length)
+    ? [...r.itens].sort((a, b) => (b.valorEUR ?? 0) - (a.valorEUR ?? 0)).map((it) =>
+      `<div class="retrato"><div><b>${escapar(it.nome)}</b>
+       <small>${escapar(TIPOS[it.tipo]?.nome || it.tipo)}${it.conjunto ? " · conjunto" : ""}</small></div>
+       <div><strong>${it.valorEUR === null || it.valorEUR === undefined ? "—" : fmtEUR(it.valorEUR)}</strong></div></div>`).join("")
+    : '<p class="nota">Este retrato não tem detalhe de itens guardado.</p>';
+  $("#dlg-retrato").showModal();
 }
 
 /* ---------- itens ---------- */
@@ -893,6 +904,13 @@ async function iniciar() {
     });
   });
   $("#btn-fechar-dica").addEventListener("click", () => $("#dlg-dica").close());
+  $("#btn-fechar-retrato").addEventListener("click", () => $("#dlg-retrato").close());
+  $("#btn-apagar-retrato").addEventListener("click", async () => {
+    if (!retratoAberto || !confirm("Apagar o retrato de " + retratoAberto.data + "?")) return;
+    retratoAberto.apagado = true; retratoAberto.atualizadoEm = Date.now();
+    retratoAberto = null;
+    await guardar(); $("#dlg-retrato").close(); desenhar(); mensagem("Retrato apagado.");
+  });
   $("#dlg-dica").addEventListener("click", (ev) => {
     if (ev.target === ev.currentTarget) ev.currentTarget.close();
   });
