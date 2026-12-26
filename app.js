@@ -271,7 +271,7 @@ function desenharGrafico(retratos) {
 
 let periodoGraficos = "mensal";
 let itemIsolado = null;
-let excluirImoveis = false;
+const tiposExcluidos = new Set();
 function agregarPeriodo(retratos) {
   if (periodoGraficos === "mensal") return retratos;
   const porAno = new Map();
@@ -279,14 +279,16 @@ function agregarPeriodo(retratos) {
   return [...porAno.values()];
 }
 function desenharGraficos(retratosTodos) {
+  $("#btn-filtros").textContent = tiposExcluidos.size
+    ? `Filtros (${tiposExcluidos.size} excluído${tiposExcluidos.size > 1 ? "s" : ""})` : "Filtros";
   const retratos = agregarPeriodo(retratosTodos);
   const caixaVar = $("#grafico-variacao");
   if (retratos.length < 2) {
     caixaVar.innerHTML = `<p class="nota">Guarda pelo menos dois retratos ${periodoGraficos === "anual" ? "em anos diferentes" : ""} para veres a variação entre eles.</p>`;
   } else {
-    const liquidoAjustado = (r) => excluirImoveis && Array.isArray(r.itens)
-      ? r.liquido - r.itens.filter((it) => it.tipo === "imovel")
-          .reduce((s, it) => s + (it.valorEUR || 0), 0)
+    const liquidoAjustado = (r) => tiposExcluidos.size && Array.isArray(r.itens)
+      ? r.liquido - r.itens.filter((it) => tiposExcluidos.has(it.tipo))
+          .reduce((s, it) => s + (TIPOS[it.tipo]?.lado === "passivo" ? -(it.valorEUR || 0) : (it.valorEUR || 0)), 0)
       : r.liquido;
     const difs = retratos.slice(1).map((r, i) => ({ data: r.data, dif: liquidoAjustado(r) - liquidoAjustado(retratos[i]) }));
     const maxAbs = Math.max(...difs.map((d) => Math.abs(d.dif)), 1);
@@ -318,7 +320,7 @@ function desenharGraficos(retratosTodos) {
   const comDetalhe = retratos.filter((r) => Array.isArray(r.itens) && r.itens.length);
   const series = new Map();
   for (const r of comDetalhe) for (const it of r.itens) {
-    if (excluirImoveis && it.tipo === "imovel") continue;
+    if (tiposExcluidos.has(it.tipo)) continue;
     if (it.valorEUR === null || it.valorEUR === undefined) continue;
     if (!series.has(it.id)) series.set(it.id, { nome: it.nome, pontos: [] });
     series.get(it.id).pontos.push({ data: r.data, valor: it.valorEUR });
@@ -991,13 +993,28 @@ async function iniciar() {
       desenhar();
     });
   });
-  document.querySelectorAll("[data-imovel]").forEach((b) => {
-    b.addEventListener("click", () => {
-      excluirImoveis = b.dataset.imovel === "excluir";
-      document.querySelectorAll("[data-imovel]").forEach((x) => x.classList.toggle("ativo", x === b));
-      desenhar();
+  $("#btn-filtros").addEventListener("click", () => {
+    const presentes = [...new Set(retratosAtivos().flatMap((r) => (r.itens || []).map((it) => it.tipo)))];
+    $("#filtros-tipos").innerHTML = Object.entries(TIPOS)
+      .filter(([chave]) => presentes.includes(chave))
+      .map(([chave, t]) => `<label class="filtro-tipo">
+        <input type="checkbox" data-filtro-tipo="${chave}" ${tiposExcluidos.has(chave) ? "" : "checked"}>
+        ${escapar(t.nome)}</label>`).join("");
+    document.querySelectorAll("[data-filtro-tipo]").forEach((c) => {
+      c.addEventListener("change", () => {
+        if (c.checked) tiposExcluidos.delete(c.dataset.filtroTipo);
+        else tiposExcluidos.add(c.dataset.filtroTipo);
+        desenhar();
+      });
     });
+    $("#dlg-filtros").showModal();
   });
+  $("#btn-filtros-tudo").addEventListener("click", () => {
+    tiposExcluidos.clear();
+    document.querySelectorAll("[data-filtro-tipo]").forEach((c) => { c.checked = true; });
+    desenhar();
+  });
+  $("#btn-fechar-filtros").addEventListener("click", () => $("#dlg-filtros").close());
   document.querySelectorAll(".menu-fundo button").forEach((b) => {
     b.addEventListener("click", () => {
       document.querySelectorAll(".menu-fundo button").forEach((x) => x.classList.toggle("ativo", x === b));

@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=37">
-<script src="config.js?v=37"></script>
+<link rel="stylesheet" href="styles.css?v=38">
+<script src="config.js?v=38"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -68,9 +68,8 @@
     <button type="button" data-periodo="mensal" class="ativo">Mensal</button>
     <button type="button" data-periodo="anual">Anual</button>
   </div>
-  <div class="periodo-toggle" role="group" aria-label="Imóveis nos gráficos">
-    <button type="button" data-imovel="incluir" class="ativo">Com imóveis</button>
-    <button type="button" data-imovel="excluir">Sem imóveis</button>
+  <div class="periodo-toggle">
+    <button type="button" id="btn-filtros">Filtros</button>
   </div>
   <section class="cartao">
     <h2>Variação entre retratos</h2>
@@ -158,6 +157,16 @@
   </div>
 </dialog>
 
+<dialog id="dlg-filtros">
+  <h2>Filtrar gráficos</h2>
+  <p class="nota">Tipos de item a incluir nos gráficos. Não fica guardado.</p>
+  <div id="filtros-tipos"></div>
+  <div class="acoes">
+    <button id="btn-filtros-tudo" type="button">Incluir tudo</button>
+    <button id="btn-fechar-filtros" type="button">Fechar</button>
+  </div>
+</dialog>
+
 <dialog id="dlg-item">
   <form id="form-item" method="dialog">
     <h2 id="dlg-item-titulo">Novo item</h2>
@@ -228,6 +237,6 @@
 
 
 <p id="mensagem" role="status"></p>
-<script src="app.js?v=37"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>
