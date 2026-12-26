@@ -234,18 +234,28 @@ function desenharGrafico(retratos) {
   const valores = retratos.map((r) => r.liquido);
   let min = Math.min(...valores), max = Math.max(...valores);
   if (min === max) { min -= 1; max += 1; }
-  const x = (i) => M + (i / (retratos.length - 1)) * (W - 2 * M);
+  const t0 = new Date(retratos[0].data + "T00:00:00").getTime();
+  const t1 = new Date(retratos[retratos.length - 1].data + "T00:00:00").getTime();
+  const x = (i) => M + ((new Date(retratos[i].data + "T00:00:00").getTime() - t0) / Math.max(t1 - t0, 1)) * (W - 2 * M);
   const y = (v) => H - 26 - ((v - min) / (max - min)) * (H - 52);
   const pontos = valores.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const area = `${M},${H - 26} ${pontos} ${W - M},${H - 26}`;
+  const passoBruto = (max - min) / 4;
+  const magnitude = Math.pow(10, Math.floor(Math.log10(passoBruto)));
+  const passo = [1, 2, 2.5, 5, 10].map((m) => m * magnitude).find((p) => p >= passoBruto) || magnitude * 10;
+  let referencias = "";
+  for (let v = Math.ceil(min / passo) * passo; v <= max; v += passo) {
+    referencias += `<line x1="${M}" y1="${y(v)}" x2="${W - M}" y2="${y(v)}" stroke="#3a4152" stroke-dasharray="5 4"></line>
+      <text x="${M}" y="${y(v) - 4}">${meta.ocultar ? "••••" : escapar(eur.format(v))}</text>`;
+  }
   $("#grafico").innerHTML =
     `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Evolução do património líquido">
+      ${referencias}
       <polygon points="${area}" fill="rgba(216,179,106,.14)"></polygon>
       <polyline points="${pontos}" fill="none" stroke="#d8b36a" stroke-width="2.5" stroke-linejoin="round"></polyline>
       ${valores.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="#d8b36a"></circle>`).join("")}
       <text x="${M}" y="${H - 6}">${escapar(retratos[0].data)}</text>
       <text x="${W - M}" y="${H - 6}" text-anchor="end">${escapar(retratos[retratos.length - 1].data)}</text>
-      <text x="${M}" y="14">${meta.ocultar ? "••••" : escapar(eur.format(max))}</text>
     </svg>`;
 }
 
@@ -301,7 +311,9 @@ function desenharGraficos(retratosTodos) {
   let min = Math.min(...valores, 0), max = Math.max(...valores, 0);
   if (min === max) { min -= 1; max += 1; }
   const W = 560, H = 210, M = 14;
-  const x = (data) => M + (datas.indexOf(data) / Math.max(datas.length - 1, 1)) * (W - 2 * M);
+  const t0 = new Date(datas[0] + "T00:00:00").getTime();
+  const t1 = new Date(datas[datas.length - 1] + "T00:00:00").getTime();
+  const x = (data) => M + ((new Date(data + "T00:00:00").getTime() - t0) / Math.max(t1 - t0, 1)) * (W - 2 * M);
   const y = (v) => H - 26 - ((v - min) / (max - min)) * (H - 52);
   caixaItens.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Evolução por item">
     ${linhas.map((s, i) => {
