@@ -361,9 +361,9 @@ function desenharFire(t) {
     ? `Meta: ${fmtEUR(meta)} (${(100 / cfg.taxa).toFixed(1).replace(".", ",")}× a despesa anual) · Ponto de partida: ${fmtEUR(inicial)}`
     : "Preenche a despesa anual e a taxa de levantamento.";
   const cenarios = [
-    { nome: "Pessimista", rent: cfg.rentPess, cor: "#e07a6a" },
+    { nome: "Otimista", rent: cfg.rentOtim, cor: "#7bc47f" },
     { nome: "Média", rent: cfg.rentMedia, cor: "#d8b36a" },
-    { nome: "Otimista", rent: cfg.rentOtim, cor: "#7bc47f" }
+    { nome: "Pessimista", rent: cfg.rentPess, cor: "#e07a6a" }
   ].map((c) => ({ ...c, ...simularFire(inicial, meta, cfg.poupanca, cfg.crescimento, c.rent) }));
   const anoAtual = new Date().getFullYear();
   $("#fire-resultados").innerHTML = cenarios.map((c) => {
