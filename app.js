@@ -379,7 +379,7 @@ function desenharFire(t) {
     .reduce((s, i) => s + (emEUR(i) ?? 0), 0);
   const inicial = t.liquido - (cfg.excluirImovel ? imovel : 0);
   $("#fire-meta").textContent = meta > 0
-    ? `Meta hoje: ${fmtEUR(meta)} (paga a despesa durante ${cfg.anos} anos a ${String(cfg.rentMedia).replace(".", ",")}%, com inflação de ${String(cfg.inflacao).replace(".", ",")}%) · Ponto de partida: ${fmtEUR(inicial)}`
+    ? `Meta hoje: ${fmtEUR(meta)} · Partida: ${fmtEUR(inicial)}`
     : "Preenche a despesa anual e os anos de duração.";
   const cenarios = [
     { nome: "Otimista", rent: cfg.rentOtim, cor: "#7bc47f" },

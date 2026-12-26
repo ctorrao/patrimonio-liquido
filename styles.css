@@ -121,3 +121,7 @@ main{padding-bottom:96px}
 
 .fire-baixo{display:flex;justify-content:space-between;gap:12px}
 .fire-baixo small:last-child{text-align:right}
+
+.linha-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.fire-meta-caixa{align-self:end;margin:0;padding:12px;border:1px solid #d8b36a;border-radius:14px;background:#231e12;color:#d8b36a;font-weight:600;text-align:center}
+.caixa-alinhada{align-self:end;padding-bottom:14px}
