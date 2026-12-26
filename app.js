@@ -550,12 +550,20 @@ function celulaCSV(v) {
   return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
 function exportarCSV() {
-  const linhas = [["nome", "tipo", "saldo", "moeda", "conjunto", "instituicao", "notas"]];
-  for (const it of itensAtivos()) {
-    linhas.push([it.nome, it.tipo, String(it.saldo).replace(".", ","), it.moeda,
-      it.conjunto ? "sim" : "nao", it.instituicao || "", it.notas || ""]);
+  const linhas = [["data", "nome", "tipo", "saldo", "moeda", "conjunto"]];
+  const hoje = hojeISO();
+  for (const r of retratosAtivos()) {
+    if (r.data === hoje) continue;
+    for (const it of r.itens || []) {
+      linhas.push([r.data, it.nome, it.tipo, String(it.saldo).replace(".", ","),
+        it.moeda, it.conjunto ? "sim" : "nao"]);
+    }
   }
-  descarregar("patrimonio-liquido-" + hojeISO() + ".csv",
+  for (const it of itensAtivos()) {
+    linhas.push([hoje, it.nome, it.tipo, String(it.saldo).replace(".", ","),
+      it.moeda, it.conjunto ? "sim" : "nao"]);
+  }
+  descarregar("patrimonio-liquido-" + hoje + ".csv",
     linhas.map((l) => l.map(celulaCSV).join(";")).join("\n"), "text/csv;charset=utf-8");
 }
 function analisarCSV(texto) {
@@ -603,8 +611,75 @@ function analisarCSV(texto) {
     };
   }).filter((r) => r.nome && Number.isFinite(r.saldo));
 }
+
+function analisarCSVHistorico(texto) {
+  const linhas = texto.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
+  if (linhas.length < 2) return null;
+  const sep = linhas[0].includes(";") ? ";" : ",";
+  const cab = linhas[0].split(sep).map((s) => s.trim().toLowerCase());
+  const idx = (nomes) => cab.findIndex((c) => nomes.includes(c));
+  const iData = idx(["data", "date"]), iNome = idx(["nome", "name"]),
+        iTipo = idx(["tipo", "type"]), iSaldo = idx(["saldo", "balance", "valor", "amount"]),
+        iMoeda = idx(["moeda", "currency"]), iConj = idx(["conjunto", "joint"]);
+  if (iData < 0 || iNome < 0 || iSaldo < 0) return null;
+  const tipoPorNome = {};
+  for (const [chave, t] of Object.entries(TIPOS)) {
+    tipoPorNome[chave] = chave; tipoPorNome[t.nome.toLowerCase()] = chave;
+  }
+  const porData = new Map();
+  for (const linha of linhas.slice(1)) {
+    const c = linha.split(sep).map((s) => s.trim());
+    const data = c[iData], nome = c[iNome], saldo = parseNumero(c[iSaldo]);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data || "") || !nome || !Number.isFinite(saldo)) continue;
+    const tipo = tipoPorNome[(iTipo >= 0 ? c[iTipo] : "conta").toLowerCase()] || "outro-ativo";
+    const moeda = (iMoeda >= 0 && MOEDAS.includes(c[iMoeda].toUpperCase())) ? c[iMoeda].toUpperCase() : "EUR";
+    const conjunto = iConj >= 0 && ["sim", "s", "true", "1", "yes"].includes(c[iConj].toLowerCase());
+    if (!porData.has(data)) porData.set(data, []);
+    porData.get(data).push({ nome, tipo, saldo, moeda, conjunto });
+  }
+  return [...porData.entries()].sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([data, itens]) => ({ data, itens }));
+}
+async function importarHistoricoCSV(texto) {
+  const grupos = analisarCSVHistorico(texto);
+  if (!grupos || !grupos.length) return false;
+  const retratos = grupos.map(({ data, itens }) => {
+    let ativos = 0, dividas = 0;
+    const detalhe = itens.map((r) => {
+      const existente = itensAtivos().find((x) => x.nome.toLowerCase() === r.nome.toLowerCase());
+      const taxa = taxas[r.moeda];
+      let valorEUR = taxa ? r.saldo / taxa : null;
+      if (valorEUR !== null && r.conjunto) valorEUR /= 2;
+      if (valorEUR !== null) {
+        if (TIPOS[r.tipo]?.lado === "passivo") dividas += valorEUR; else ativos += valorEUR;
+      }
+      return { id: existente?.id || ("hist-" + r.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-")),
+        nome: r.nome, tipo: r.tipo, moeda: r.moeda, saldo: r.saldo,
+        conjunto: r.conjunto,
+        valorEUR: valorEUR === null ? null : Math.round(valorEUR * 100) / 100 };
+    });
+    return { id: uid(), data, rotulo: "Importado",
+      ativos: Math.round(ativos * 100) / 100,
+      dividas: Math.round(dividas * 100) / 100,
+      liquido: Math.round((ativos - dividas) * 100) / 100,
+      taxasData, itens: detalhe,
+      criadoEm: Date.now(), atualizadoEm: Date.now(), apagado: false };
+  });
+  const resumo = retratos.map((r) => `${r.data}: ${fmtEUR(r.liquido)} (${r.itens.length} itens)`).join("\n");
+  if (!confirm(`Importar ${retratos.length} retrato(s) histórico(s)?\n\n${resumo}\n\nRetratos existentes nestas datas são substituídos. Os saldos atuais não são alterados.`))
+    return true;
+  const datas = new Set(retratos.map((r) => r.data));
+  estado.retratos = estado.retratos.filter((r) => r.apagado || !datas.has(r.data));
+  estado.retratos.push(...retratos);
+  await guardar(); desenhar();
+  mensagem(`Histórico importado: ${retratos.length} retrato(s).`);
+  return true;
+}
+
 async function importarCSV(ficheiro) {
-  const registos = analisarCSV(await ficheiro.text());
+  const texto = await ficheiro.text();
+  if (await importarHistoricoCSV(texto)) return;
+  const registos = analisarCSV(texto);
   if (registos === null) { mensagem("CSV sem colunas nome/saldo reconhecíveis."); return; }
   if (!registos.length) { mensagem("CSV sem linhas válidas."); return; }
   importacaoPendente = registos;
