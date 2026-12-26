@@ -411,7 +411,11 @@ function desenharFire(t) {
   $("#fire-grafico").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Projeção FIRE">
     <polyline points="${Array.from({ length: Math.floor(maxAno) + 1 }, (_, a) => `${x(a).toFixed(1)},${y(metaFire(cfg, a * 12)).toFixed(1)}`).join(" ")}"
       fill="none" stroke="#9aa3b2" stroke-width="1.5" stroke-dasharray="5 4"></polyline>
-    <text x="${x((media.mesesMeta ?? 0) / 12) + 8}" y="${y(metaGrafico) - 8}">meta em ${anoAtual + Math.floor((media.mesesMeta ?? 0) / 12)}: ${meta.ocultar ? "••••" : escapar(eur.format(metaGrafico))}</text>
+    ${cenarios.filter((c) => c.mesesMeta !== null).map((c) => {
+      const valorMeta = metaFire(cfg, c.mesesMeta);
+      return `<line x1="${M}" y1="${y(valorMeta)}" x2="${W - M}" y2="${y(valorMeta)}" stroke="${c.cor}" stroke-opacity="0.45" stroke-dasharray="5 4"></line>
+      <text x="${W - M}" y="${y(valorMeta) - 6}" text-anchor="end" fill="${c.cor}">meta ${c.nome.toLowerCase()} ${meta.ocultar ? "••••" : escapar(eur.format(valorMeta))}</text>`;
+    }).join("")}
     ${cenarios.map((c) => `<polyline points="${c.pontos.map((p) => `${x(p.ano).toFixed(1)},${y(p.valor).toFixed(1)}`).join(" ")}"
       fill="none" stroke="${c.cor}" stroke-width="2.5" stroke-linejoin="round"></polyline>
       ${c.mesesMeta !== null && c.mesesMeta > 0 ? `<circle cx="${x(c.mesesMeta / 12)}" cy="${y(metaFire(cfg, c.mesesMeta))}" r="4.5" fill="${c.cor}"></circle>` : ""}`).join("")}
