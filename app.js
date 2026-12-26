@@ -254,8 +254,18 @@ function desenharGrafico(retratos) {
       <polygon points="${area}" fill="rgba(216,179,106,.14)"></polygon>
       <polyline points="${pontos}" fill="none" stroke="#d8b36a" stroke-width="2.5" stroke-linejoin="round"></polyline>
       ${valores.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="#d8b36a"></circle>`).join("")}
-      <text x="${M}" y="${H - 6}">${escapar(retratos[0].data)}</text>
-      <text x="${W - M}" y="${H - 6}" text-anchor="end">${escapar(retratos[retratos.length - 1].data)}</text>
+      ${(() => {
+        const ano0 = new Date(t0).getFullYear(), ano1 = new Date(t1).getFullYear();
+        const passoAnos = ano1 - ano0 <= 3 ? 1 : ano1 - ano0 <= 8 ? 2 : 5;
+        let marcas = "";
+        for (let a = ano0; a <= ano1; a += passoAnos) {
+          const tx = M + ((new Date(a, 0, 1).getTime() - t0) / Math.max(t1 - t0, 1)) * (W - 2 * M);
+          if (tx < M || tx > W - M) continue;
+          marcas += `<line x1="${tx}" y1="${H - 26}" x2="${tx}" y2="14" stroke="#232833"></line>
+            <text x="${tx}" y="${H - 6}" text-anchor="middle">${a}</text>`;
+        }
+        return marcas;
+      })()}
     </svg>`;
 }
 
