@@ -319,11 +319,11 @@ function desenharGraficos(retratosTodos) {
 
 /* ---------- FIRE ---------- */
 const FIRE_PADRAO = { despesa: 24000, anos: 40, excluirImovel: true, poupanca: 500,
-  crescimento: 2, idade: 40, rentMedia: 7, rentPess: 4, rentOtim: 10 };
+  crescimento: 2, inflacao: 2, idade: 40, rentMedia: 7, rentPess: 4, rentOtim: 10 };
 const FIRE_CAMPOS = [["despesa", "#fire-despesa"], ["anos", "#fire-anos"],
   ["poupanca", "#fire-poupanca"], ["crescimento", "#fire-crescimento"],
   ["rentMedia", "#fire-rent-media"],
-  ["rentPess", "#fire-rent-pess"], ["rentOtim", "#fire-rent-otim"]];
+  ["rentPess", "#fire-rent-pess"], ["rentOtim", "#fire-rent-otim"], ["inflacao", "#fire-inflacao"]];
 function fireConfig() { return { ...FIRE_PADRAO, ...(estado.fire || {}) }; }
 function idadeAtual(cfg) {
   if (!cfg.nascimento) return cfg.idade;
@@ -334,23 +334,34 @@ function idadeAtual(cfg) {
   if (hoje < aniversario) idade--;
   return idade;
 }
-function simularFire(inicial, meta, poupanca, crescimento, rentAnual, despesaAnual) {
+function metaFire(cfg, mes) {
+  const rm = Math.pow(1 + cfg.rentMedia / 100, 1 / 12) - 1;
+  const im = Math.pow(1 + cfg.inflacao / 100, 1 / 12) - 1;
+  const despesaMes = (cfg.despesa / 12) * Math.pow(1 + im, mes);
+  const n = Math.max(cfg.anos, 0) * 12;
+  if (n === 0 || cfg.despesa <= 0) return 0;
+  if (Math.abs(rm - im) < 1e-9) return despesaMes * n;
+  return despesaMes * (1 - Math.pow((1 + im) / (1 + rm), n)) / (rm - im);
+}
+function simularFire(inicial, cfg, rentAnual) {
   const pontos = [{ ano: 0, valor: inicial }];
-  let valor = inicial, poup = poupanca;
-  let mesesMeta = inicial >= meta ? 0 : null;
+  let valor = inicial, poup = cfg.poupanca;
+  let mesesMeta = inicial >= metaFire(cfg, 0) && metaFire(cfg, 0) > 0 ? 0 : null;
   let mesesFim = null;
   const rentMes = Math.pow(1 + rentAnual / 100, 1 / 12) - 1;
+  const infMes = Math.pow(1 + cfg.inflacao / 100, 1 / 12) - 1;
   for (let mes = 1; mes <= 80 * 12; mes++) {
     if (mesesMeta === null) {
       valor = valor * (1 + rentMes) + poup;
-      if (valor >= meta) mesesMeta = mes;
+      if (metaFire(cfg, mes) > 0 && valor >= metaFire(cfg, mes)) mesesMeta = mes;
     } else {
-      valor = valor * (1 + rentMes) - despesaAnual / 12;
+      const levantamento = (cfg.despesa / 12) * Math.pow(1 + infMes, mes);
+      valor = valor * (1 + rentMes) - levantamento;
       if (valor <= 0) { valor = 0; mesesFim = mes; }
     }
     if (mes % 12 === 0 || mesesFim === mes) {
       pontos.push({ ano: mes / 12, valor });
-      if (mesesMeta === null) poup *= 1 + crescimento / 100;
+      if (mesesMeta === null) poup *= 1 + cfg.crescimento / 100;
     }
     if (mesesFim !== null) break;
   }
@@ -363,24 +374,18 @@ function desenharFire(t) {
   $("#fire-excluir-imovel").checked = cfg.excluirImovel;
   if (document.activeElement !== $("#fire-nascimento"))
     $("#fire-nascimento").value = cfg.nascimento || "";
-  const rentMesMedia = Math.pow(1 + cfg.rentMedia / 100, 1 / 12) - 1;
-  const mesesDuracao = Math.max(cfg.anos, 0) * 12;
-  const meta = cfg.despesa > 0 && mesesDuracao > 0
-    ? (rentMesMedia > 0
-        ? (cfg.despesa / 12) * (1 - Math.pow(1 + rentMesMedia, -mesesDuracao)) / rentMesMedia
-        : cfg.despesa * cfg.anos)
-    : 0;
+  const meta = metaFire(cfg, 0);
   const imovel = itensAtivos().filter((i) => i.tipo === "imovel")
     .reduce((s, i) => s + (emEUR(i) ?? 0), 0);
   const inicial = t.liquido - (cfg.excluirImovel ? imovel : 0);
   $("#fire-meta").textContent = meta > 0
-    ? `Meta: ${fmtEUR(meta)} (paga a despesa durante ${cfg.anos} anos a ${String(cfg.rentMedia).replace(".", ",")}%) · Ponto de partida: ${fmtEUR(inicial)}`
+    ? `Meta hoje: ${fmtEUR(meta)} (paga a despesa durante ${cfg.anos} anos a ${String(cfg.rentMedia).replace(".", ",")}%, com inflação de ${String(cfg.inflacao).replace(".", ",")}%) · Ponto de partida: ${fmtEUR(inicial)}`
     : "Preenche a despesa anual e os anos de duração.";
   const cenarios = [
     { nome: "Otimista", rent: cfg.rentOtim, cor: "#7bc47f" },
     { nome: "Média", rent: cfg.rentMedia, cor: "#d8b36a" },
     { nome: "Pessimista", rent: cfg.rentPess, cor: "#e07a6a" }
-  ].map((c) => ({ ...c, ...simularFire(inicial, meta, cfg.poupanca, cfg.crescimento, c.rent, cfg.despesa) }));
+  ].map((c) => ({ ...c, ...simularFire(inicial, cfg, c.rent) }));
   const anoAtual = new Date().getFullYear();
   $("#fire-resultados").innerHTML = cenarios.map((c) => {
     if (c.mesesMeta === null)
@@ -397,17 +402,18 @@ function desenharFire(t) {
       <div class="fire-baixo"><small>${anos < 1 ? "menos de 1 ano" : "em " + anos.toFixed(1).replace(".", ",") + " anos"}</small><small>${fim}</small></div></div>`;
   }).join("");
   const media = cenarios.find((c) => c.nome === "Média");
+  const metaGrafico = metaFire(cfg, media.mesesMeta ?? 0);
   const maxAno = Math.max(media.pontos[media.pontos.length - 1].ano, 5);
-  const maxValor = Math.max(meta, ...media.pontos.map((p) => p.valor)) * 1.05;
+  const maxValor = Math.max(metaGrafico, ...media.pontos.map((p) => p.valor)) * 1.05;
   const W = 560, H = 230, M = 14;
   const x = (ano) => M + (ano / maxAno) * (W - 2 * M);
   const y = (v) => H - 26 - (Math.max(v, 0) / maxValor) * (H - 52);
   $("#fire-grafico").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Projeção FIRE">
-    <line x1="${M}" y1="${y(meta)}" x2="${W - M}" y2="${y(meta)}" stroke="#9aa3b2" stroke-dasharray="5 4"></line>
-    <text x="${W - M}" y="${y(meta) - 6}" text-anchor="end">meta ${meta.ocultar ? "••••" : escapar(eur.format(meta))}</text>
+    <line x1="${M}" y1="${y(metaGrafico)}" x2="${W - M}" y2="${y(metaGrafico)}" stroke="#9aa3b2" stroke-dasharray="5 4"></line>
+    <text x="${W - M}" y="${y(metaGrafico) - 6}" text-anchor="end">meta ${meta.ocultar ? "••••" : escapar(eur.format(metaGrafico))}</text>
     ${cenarios.map((c) => `<polyline points="${c.pontos.map((p) => `${x(p.ano).toFixed(1)},${y(p.valor).toFixed(1)}`).join(" ")}"
       fill="none" stroke="${c.cor}" stroke-width="2.5" stroke-linejoin="round"></polyline>
-      ${c.mesesMeta !== null && c.mesesMeta > 0 ? `<circle cx="${x(c.mesesMeta / 12)}" cy="${y(meta)}" r="4.5" fill="${c.cor}"></circle>` : ""}`).join("")}
+      ${c.mesesMeta !== null && c.mesesMeta > 0 ? `<circle cx="${x(c.mesesMeta / 12)}" cy="${y(metaGrafico)}" r="4.5" fill="${c.cor}"></circle>` : ""}`).join("")}
     ${(() => {
       const passo = maxAno <= 15 ? 2 : maxAno <= 35 ? 5 : 10;
       let marcas = "";
