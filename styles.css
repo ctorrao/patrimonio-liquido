@@ -82,3 +82,5 @@ svg text{fill:var(--suave);font-size:11px}
   padding:0 5px;text-align:center}
 .sync-btn.a-girar{animation:girar 1s linear infinite}
 @keyframes girar{to{transform:rotate(360deg)}}
+
+#btn-ocultar{display:flex;align-items:center;justify-content:center}

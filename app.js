@@ -125,7 +125,10 @@ function desenhar() {
   $("#valor-liquido").textContent = fmtEUR(t.liquido);
   $("#valor-ativos").textContent = fmtEUR(t.ativos);
   $("#valor-dividas").textContent = fmtEUR(t.dividas);
-  $("#btn-ocultar").textContent = meta.ocultar ? "◎" : "◉";
+  $("#btn-ocultar").innerHTML = meta.ocultar
+    ? '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none" stroke="#d8b36a" stroke-width="2.2"/><rect x="4.5" y="10" width="15" height="10.5" rx="2.5" fill="#d8b36a"/><text x="12" y="18.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#17130a" font-family="system-ui,sans-serif">$</text></svg>'
+    : '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 9.6-1.6" fill="none" stroke="#9aa3b2" stroke-width="2.2"/><rect x="4.5" y="10" width="15" height="10.5" rx="2.5" fill="#9aa3b2"/><text x="12" y="18.6" text-anchor="middle" font-size="9.5" font-weight="700" fill="#171a21" font-family="system-ui,sans-serif">$</text></svg>';
+  $("#btn-ocultar").title = meta.ocultar ? "Mostrar valores" : "Esconder valores";
   $("#btn-ocultar").setAttribute("aria-label", meta.ocultar ? "Mostrar valores" : "Esconder valores");
 
   const retratos = retratosAtivos();
