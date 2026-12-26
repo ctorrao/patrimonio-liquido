@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=35">
-<script src="config.js?v=35"></script>
+<link rel="stylesheet" href="styles.css?v=37">
+<script src="config.js?v=37"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -67,6 +67,10 @@
   <div class="periodo-toggle" role="group" aria-label="Período dos gráficos">
     <button type="button" data-periodo="mensal" class="ativo">Mensal</button>
     <button type="button" data-periodo="anual">Anual</button>
+  </div>
+  <div class="periodo-toggle" role="group" aria-label="Imóveis nos gráficos">
+    <button type="button" data-imovel="incluir" class="ativo">Com imóveis</button>
+    <button type="button" data-imovel="excluir">Sem imóveis</button>
   </div>
   <section class="cartao">
     <h2>Variação entre retratos</h2>
@@ -224,6 +228,6 @@
 
 
 <p id="mensagem" role="status"></p>
-<script src="app.js?v=35"></script>
+<script src="app.js?v=37"></script>
 </body>
 </html>

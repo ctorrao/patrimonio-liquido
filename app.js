@@ -271,6 +271,7 @@ function desenharGrafico(retratos) {
 
 let periodoGraficos = "mensal";
 let itemIsolado = null;
+let excluirImoveis = false;
 function agregarPeriodo(retratos) {
   if (periodoGraficos === "mensal") return retratos;
   const porAno = new Map();
@@ -283,7 +284,11 @@ function desenharGraficos(retratosTodos) {
   if (retratos.length < 2) {
     caixaVar.innerHTML = `<p class="nota">Guarda pelo menos dois retratos ${periodoGraficos === "anual" ? "em anos diferentes" : ""} para veres a variação entre eles.</p>`;
   } else {
-    const difs = retratos.slice(1).map((r, i) => ({ data: r.data, dif: r.liquido - retratos[i].liquido }));
+    const liquidoAjustado = (r) => excluirImoveis && Array.isArray(r.itens)
+      ? r.liquido - r.itens.filter((it) => it.tipo === "imovel")
+          .reduce((s, it) => s + (it.valorEUR || 0), 0)
+      : r.liquido;
+    const difs = retratos.slice(1).map((r, i) => ({ data: r.data, dif: liquidoAjustado(r) - liquidoAjustado(retratos[i]) }));
     const maxAbs = Math.max(...difs.map((d) => Math.abs(d.dif)), 1);
     const W = 560, H = 200, M = 14, base = H / 2;
     const bw = Math.min(64, (W - 2 * M) / difs.length * 0.6);
@@ -295,10 +300,16 @@ function desenharGraficos(retratosTodos) {
         const x = M + passo * i + (passo - bw) / 2;
         const y = d.dif >= 0 ? base - alt : base;
         const cor = d.dif >= 0 ? "#7bc47f" : "#e07a6a";
-        const rotulo = meta.ocultar ? "••••" : (d.dif >= 0 ? "+" : "−") + eur.format(Math.abs(d.dif));
+        const abs = Math.abs(d.dif);
+        const curto = abs >= 1000 ? (abs / 1000).toFixed(abs >= 10000 ? 0 : 1).replace(".", ",") + "k"
+          : String(Math.round(abs));
+        const rotulo = meta.ocultar ? "••••" : (d.dif >= 0 ? "+" : "−") + curto + " €";
+        const meses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+        const rotuloData = periodoGraficos === "anual" ? d.data.slice(0, 4)
+          : meses[Number(d.data.slice(5, 7)) - 1] + "/" + d.data.slice(2, 4);
         return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(alt, 2)}" rx="4" fill="${cor}"></rect>
-          <text x="${x + bw / 2}" y="${d.dif >= 0 ? y - 6 : y + alt + 16}" text-anchor="middle">${escapar(rotulo)}</text>
-          <text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${escapar(periodoGraficos === "anual" ? d.data.slice(0, 4) : d.data.slice(0, 7))}</text>`;
+          <text x="${x + bw / 2}" y="${d.dif >= 0 ? y - 6 : y + alt + 16}" text-anchor="middle" font-size="13" font-weight="600" fill="${cor}">${escapar(rotulo)}</text>
+          <text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="12">${escapar(rotuloData)}</text>`;
       }).join("")}
     </svg>`;
   }
@@ -307,6 +318,7 @@ function desenharGraficos(retratosTodos) {
   const comDetalhe = retratos.filter((r) => Array.isArray(r.itens) && r.itens.length);
   const series = new Map();
   for (const r of comDetalhe) for (const it of r.itens) {
+    if (excluirImoveis && it.tipo === "imovel") continue;
     if (it.valorEUR === null || it.valorEUR === undefined) continue;
     if (!series.has(it.id)) series.set(it.id, { nome: it.nome, pontos: [] });
     series.get(it.id).pontos.push({ data: r.data, valor: it.valorEUR });
@@ -972,10 +984,17 @@ async function iniciar() {
     b.addEventListener("click", () => b.closest("dialog").close()));
   $("#btn-sync").addEventListener("click", sincronizar);
   $("#btn-reverter-drive").addEventListener("click", reverterDoDrive);
-  document.querySelectorAll(".periodo-toggle button").forEach((b) => {
+  document.querySelectorAll("[data-periodo]").forEach((b) => {
     b.addEventListener("click", () => {
       periodoGraficos = b.dataset.periodo;
-      document.querySelectorAll(".periodo-toggle button").forEach((x) => x.classList.toggle("ativo", x === b));
+      document.querySelectorAll("[data-periodo]").forEach((x) => x.classList.toggle("ativo", x === b));
+      desenhar();
+    });
+  });
+  document.querySelectorAll("[data-imovel]").forEach((b) => {
+    b.addEventListener("click", () => {
+      excluirImoveis = b.dataset.imovel === "excluir";
+      document.querySelectorAll("[data-imovel]").forEach((x) => x.classList.toggle("ativo", x === b));
       desenhar();
     });
   });
