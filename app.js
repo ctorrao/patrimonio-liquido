@@ -1,0 +1,588 @@
+"use strict";
+/* Património Líquido — dados locais (IndexedDB), sincronização manual
+   opcional para a pasta oculta da aplicação no Google Drive.
+   Nenhum dado pessoal ou financeiro está no código. */
+
+const TIPOS = {
+  "conta":            { nome: "Conta bancária",    lado: "ativo" },
+  "poupanca":         { nome: "Poupança / depósito", lado: "ativo" },
+  "investimento":     { nome: "Investimento",      lado: "ativo" },
+  "imovel":           { nome: "Imóvel",            lado: "ativo" },
+  "outro-ativo":      { nome: "Outro ativo",       lado: "ativo" },
+  "credito-habitacao":{ nome: "Crédito habitação", lado: "passivo" },
+  "credito-pessoal":  { nome: "Crédito pessoal",   lado: "passivo" },
+  "cartao":           { nome: "Cartão de crédito", lado: "passivo" },
+  "outra-divida":     { nome: "Outra dívida",      lado: "passivo" }
+};
+const MOEDAS = ["EUR","USD","GBP","CHF","SEK","NOK","DKK","PLN","CAD","AUD","JPY"];
+const DIA = 86400000;
+
+let estado = { itens: [], retratos: [] };
+let meta = { ultimoSync: null, driveFileId: null, ocultar: false, taxas: null };
+let taxas = { EUR: 1 };        // 1 EUR = taxas[moeda] unidades da moeda
+let taxasData = null, taxasFonte = null;
+let itemEmEdicao = null, importacaoPendente = [];
+
+/* ---------- utilidades ---------- */
+const $ = (s) => document.querySelector(s);
+const eur = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
+function fmtEUR(v) { return meta.ocultar ? "•••• €" : eur.format(v); }
+function fmtMoeda(v, m) {
+  if (meta.ocultar) return "••••";
+  try { return new Intl.NumberFormat("pt-PT", { style: "currency", currency: m }).format(v); }
+  catch { return v.toFixed(2) + " " + m; }
+}
+function parseNumero(txt) {
+  if (typeof txt === "number") return txt;
+  let s = String(txt || "").trim().replace(/\s/g, "").replace(/[€$£]/g, "");
+  if (!s) return NaN;
+  if (s.includes(",") && s.includes(".")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (s.includes(",")) s = s.replace(",", ".");
+  return Number(s);
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 9); }
+function hojeISO() { return new Date().toISOString().slice(0, 10); }
+function mensagem(txt) {
+  const el = $("#mensagem"); el.textContent = txt; el.classList.add("mostrar");
+  clearTimeout(mensagem._t); mensagem._t = setTimeout(() => el.classList.remove("mostrar"), 3400);
+}
+function escapar(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* ---------- IndexedDB ---------- */
+function abrirBD() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("patrimonio-liquido", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("estado");
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function bdLer(chave) {
+  const bd = await abrirBD();
+  return new Promise((res, rej) => {
+    const q = bd.transaction("estado").objectStore("estado").get(chave);
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  });
+}
+async function bdGravar(chave, valor) {
+  const bd = await abrirBD();
+  return new Promise((res, rej) => {
+    const q = bd.transaction("estado", "readwrite").objectStore("estado").put(valor, chave);
+    q.onsuccess = () => res(); q.onerror = () => rej(q.error);
+  });
+}
+async function guardar() { await bdGravar("dados", estado); await bdGravar("meta", meta); }
+
+/* ---------- taxas de câmbio (BCE) ---------- */
+async function carregarTaxas() {
+  if (meta.taxas && meta.taxas.valores) {
+    taxas = meta.taxas.valores; taxasData = meta.taxas.data; taxasFonte = "cache";
+  }
+  try {
+    const resp = await fetch("https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml");
+    if (!resp.ok) throw new Error(resp.status);
+    const xml = new DOMParser().parseFromString(await resp.text(), "text/xml");
+    const cubo = xml.querySelector("Cube[time]");
+    const valores = { EUR: 1 };
+    xml.querySelectorAll("Cube[currency]").forEach((c) => {
+      valores[c.getAttribute("currency")] = Number(c.getAttribute("rate"));
+    });
+    taxas = valores; taxasData = cubo ? cubo.getAttribute("time") : hojeISO(); taxasFonte = "BCE";
+    meta.taxas = { valores, data: taxasData };
+    await bdGravar("meta", meta);
+  } catch { /* mantém cache, se existir */ }
+}
+function emEUR(item) {
+  const taxa = taxas[item.moeda];
+  if (!taxa) return null;
+  const total = item.saldo / taxa;
+  return item.conjunto ? total / 2 : total;
+}
+
+/* ---------- cálculos ---------- */
+function totais() {
+  let ativos = 0, dividas = 0, semTaxa = 0;
+  for (const it of estado.itens) {
+    if (it.apagado) continue;
+    const v = emEUR(it);
+    if (v === null) { semTaxa++; continue; }
+    if (TIPOS[it.tipo]?.lado === "passivo") dividas += v; else ativos += v;
+  }
+  return { ativos, dividas, liquido: ativos - dividas, semTaxa };
+}
+function itensAtivos() { return estado.itens.filter((i) => !i.apagado); }
+function retratosAtivos() {
+  return estado.retratos.filter((r) => !r.apagado)
+    .sort((a, b) => a.data.localeCompare(b.data));
+}
+
+/* ---------- desenho ---------- */
+function desenhar() {
+  const t = totais();
+  $("#valor-liquido").textContent = fmtEUR(t.liquido);
+  $("#valor-ativos").textContent = fmtEUR(t.ativos);
+  $("#valor-dividas").textContent = fmtEUR(t.dividas);
+  $("#btn-ocultar").textContent = meta.ocultar ? "◎" : "◉";
+  $("#btn-ocultar").setAttribute("aria-label", meta.ocultar ? "Mostrar valores" : "Esconder valores");
+
+  const retratos = retratosAtivos();
+  const ultimo = retratos[retratos.length - 1];
+  if (ultimo) {
+    const dif = t.liquido - ultimo.liquido;
+    const pct = ultimo.liquido !== 0 ? (dif / Math.abs(ultimo.liquido)) * 100 : 0;
+    const classe = dif >= 0 ? "sobe" : "desce";
+    const sinal = dif >= 0 ? "+" : "−";
+    $("#variacao").innerHTML =
+      `<span class="${classe}">${sinal}${fmtEUR(Math.abs(dif))} (${sinal}${Math.abs(pct).toFixed(1).replace(".", ",")}%)</span>` +
+      ` desde o retrato de ${escapar(ultimo.data)}`;
+  } else {
+    $("#variacao").textContent = itensAtivos().length
+      ? "Guarda um retrato para começares a ver a evolução." : "";
+  }
+
+  const usadas = [...new Set(itensAtivos().map((i) => i.moeda).filter((m) => m !== "EUR"))];
+  let info = "";
+  if (usadas.length && taxasData) {
+    info = "Taxas do BCE de " + taxasData + (taxasFonte === "cache" ? " (guardadas; sem ligação)" : "") +
+      ": " + usadas.map((m) => taxas[m] ? `1 € = ${taxas[m]} ${m}` : `${m} sem taxa`).join(" · ");
+  }
+  if (t.semTaxa) info += (info ? " " : "") + t.semTaxa + " item(ns) sem taxa de câmbio — fora dos totais.";
+  $("#taxas-info").textContent = info;
+
+  desenharItens(t);
+  desenharDistribuicao(t);
+  desenharGrafico(retratos);
+  desenharRetratos(retratos);
+  $("#sync-info").textContent = meta.ultimoSync
+    ? "Última sincronização: " + new Date(meta.ultimoSync).toLocaleString("pt-PT")
+    : "Ainda sem sincronização com o Google Drive.";
+}
+
+function desenharItens() {
+  const caixa = $("#lista-itens");
+  const itens = itensAtivos();
+  $("#vazio").hidden = itens.length > 0;
+  let html = "";
+  for (const lado of ["ativo", "passivo"]) {
+    const doLado = itens.filter((i) => TIPOS[i.tipo]?.lado === lado);
+    if (!doLado.length) continue;
+    const subtotal = doLado.reduce((s, i) => s + (emEUR(i) ?? 0), 0);
+    html += `<p class="grupo-titulo"><span>${lado === "ativo" ? "Ativos" : "Dívidas"}</span><span>${fmtEUR(subtotal)}</span></p>`;
+    for (const it of doLado.sort((a, b) => (emEUR(b) ?? 0) - (emEUR(a) ?? 0))) {
+      const v = emEUR(it);
+      const dias = Math.floor((Date.now() - it.atualizadoEm) / DIA);
+      const detalhes = [TIPOS[it.tipo].nome, it.instituicao,
+        dias >= 30 ? `<span class="velho">por rever há ${dias} dias</span>` : null]
+        .filter(Boolean).join(" · ");
+      html += `<div class="item" data-id="${it.id}" role="button" tabindex="0">
+        <div class="nome"><b>${escapar(it.nome)} ${it.conjunto ? '<span class="etiqueta">conjunto · metade</span>' : ""}</b>
+        <small>${detalhes}</small></div>
+        <div class="montante">${v === null ? "sem taxa" : fmtEUR(v)}
+        <small>${fmtMoeda(it.saldo, it.moeda)}${it.conjunto ? " no total" : ""}</small></div></div>`;
+    }
+  }
+  caixa.innerHTML = html;
+  caixa.querySelectorAll(".item").forEach((el) => {
+    el.addEventListener("click", () => abrirItem(el.dataset.id));
+  });
+}
+
+function desenharDistribuicao(t) {
+  const seccao = $("#seccao-distribuicao");
+  const porTipo = {};
+  for (const it of itensAtivos()) {
+    if (TIPOS[it.tipo]?.lado !== "ativo") continue;
+    const v = emEUR(it); if (v === null) continue;
+    porTipo[it.tipo] = (porTipo[it.tipo] || 0) + v;
+  }
+  const entradas = Object.entries(porTipo).filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1]);
+  seccao.hidden = entradas.length === 0 || t.ativos <= 0;
+  if (seccao.hidden) return;
+  $("#distribuicao").innerHTML = entradas.map(([tipo, v]) => {
+    const pct = (v / t.ativos) * 100;
+    return `<div class="barra-linha"><span>${TIPOS[tipo].nome}</span>
+      <span class="barra"><i style="width:${pct.toFixed(1)}%"></i></span>
+      <span class="pct">${pct.toFixed(1).replace(".", ",")}%</span></div>`;
+  }).join("");
+}
+
+function desenharGrafico(retratos) {
+  const seccao = $("#seccao-grafico");
+  seccao.hidden = retratos.length < 2;
+  if (seccao.hidden) return;
+  const W = 560, H = 190, M = 14;
+  const valores = retratos.map((r) => r.liquido);
+  let min = Math.min(...valores), max = Math.max(...valores);
+  if (min === max) { min -= 1; max += 1; }
+  const x = (i) => M + (i / (retratos.length - 1)) * (W - 2 * M);
+  const y = (v) => H - 26 - ((v - min) / (max - min)) * (H - 52);
+  const pontos = valores.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const area = `${M},${H - 26} ${pontos} ${W - M},${H - 26}`;
+  $("#grafico").innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Evolução do património líquido">
+      <polygon points="${area}" fill="rgba(216,179,106,.14)"></polygon>
+      <polyline points="${pontos}" fill="none" stroke="#d8b36a" stroke-width="2.5" stroke-linejoin="round"></polyline>
+      ${valores.map((v, i) => `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="#d8b36a"></circle>`).join("")}
+      <text x="${M}" y="${H - 6}">${escapar(retratos[0].data)}</text>
+      <text x="${W - M}" y="${H - 6}" text-anchor="end">${escapar(retratos[retratos.length - 1].data)}</text>
+      <text x="${M}" y="14">${meta.ocultar ? "••••" : escapar(eur.format(max))}</text>
+    </svg>`;
+}
+
+function desenharRetratos(retratos) {
+  const seccao = $("#seccao-retratos");
+  seccao.hidden = retratos.length === 0;
+  if (seccao.hidden) return;
+  $("#lista-retratos").innerHTML = [...retratos].reverse().map((r) =>
+    `<div class="retrato"><div><b>${escapar(r.rotulo || r.data)}</b>
+     <small>Ativos ${fmtEUR(r.ativos)} · Dívidas ${fmtEUR(r.dividas)}</small></div>
+     <div><strong>${fmtEUR(r.liquido)}</strong>
+     <button type="button" data-apagar-retrato="${r.id}" aria-label="Apagar retrato">✕</button></div></div>`
+  ).join("");
+  document.querySelectorAll("[data-apagar-retrato]").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const r = estado.retratos.find((x) => x.id === b.dataset.apagarRetrato);
+      if (!r || !confirm("Apagar este retrato?")) return;
+      r.apagado = true; r.atualizadoEm = Date.now();
+      await guardar(); desenhar(); mensagem("Retrato apagado.");
+    });
+  });
+}
+
+/* ---------- itens ---------- */
+function abrirItem(id) {
+  itemEmEdicao = id ? estado.itens.find((i) => i.id === id) : null;
+  $("#dlg-item-titulo").textContent = itemEmEdicao ? "Editar item" : "Novo item";
+  $("#f-nome").value = itemEmEdicao?.nome || "";
+  $("#f-tipo").value = itemEmEdicao?.tipo || "conta";
+  $("#f-saldo").value = itemEmEdicao ? String(itemEmEdicao.saldo).replace(".", ",") : "";
+  $("#f-moeda").value = itemEmEdicao?.moeda || "EUR";
+  $("#f-conjunto").checked = !!itemEmEdicao?.conjunto;
+  $("#f-instituicao").value = itemEmEdicao?.instituicao || "";
+  $("#f-notas").value = itemEmEdicao?.notas || "";
+  $("#btn-apagar-item").hidden = !itemEmEdicao;
+  $("#dlg-item").showModal();
+}
+async function guardarItem(ev) {
+  ev.preventDefault();
+  const saldo = parseNumero($("#f-saldo").value);
+  if (!Number.isFinite(saldo)) { mensagem("Saldo inválido."); return; }
+  const dados = {
+    nome: $("#f-nome").value.trim(),
+    tipo: $("#f-tipo").value,
+    saldo, moeda: $("#f-moeda").value,
+    conjunto: $("#f-conjunto").checked,
+    instituicao: $("#f-instituicao").value.trim(),
+    notas: $("#f-notas").value.trim(),
+    atualizadoEm: Date.now(), apagado: false
+  };
+  if (itemEmEdicao) Object.assign(itemEmEdicao, dados);
+  else estado.itens.push({ id: uid(), criadoEm: Date.now(), ...dados });
+  await guardar();
+  $("#dlg-item").close(); desenhar(); mensagem("Item guardado.");
+}
+
+/* ---------- atualizar saldos ---------- */
+function abrirAtualizar() {
+  const itens = itensAtivos();
+  if (!itens.length) { mensagem("Ainda não há itens."); return; }
+  $("#atualizar-lista").innerHTML = itens.map((it) =>
+    `<div class="atualizar-linha"><div>${escapar(it.nome)}
+     <small>${TIPOS[it.tipo].nome} · ${it.moeda}${it.conjunto ? " · conjunto" : ""}</small></div>
+     <input data-saldo="${it.id}" inputmode="decimal" value="${String(it.saldo).replace(".", ",")}"></div>`
+  ).join("");
+  $("#dlg-atualizar").showModal();
+}
+async function guardarSaldos(ev) {
+  ev.preventDefault();
+  let alterados = 0;
+  document.querySelectorAll("[data-saldo]").forEach((input) => {
+    const it = estado.itens.find((i) => i.id === input.dataset.saldo);
+    const v = parseNumero(input.value);
+    if (it && Number.isFinite(v) && v !== it.saldo) {
+      it.saldo = v; it.atualizadoEm = Date.now(); alterados++;
+    }
+  });
+  await guardar();
+  $("#dlg-atualizar").close(); desenhar();
+  mensagem(alterados ? alterados + " saldo(s) atualizado(s)." : "Sem alterações.");
+}
+
+/* ---------- retratos ---------- */
+async function guardarRetrato() {
+  if (!itensAtivos().length) { mensagem("Adiciona itens antes de guardar um retrato."); return; }
+  const t = totais();
+  const rotulo = prompt("Rótulo do retrato (opcional):", "");
+  if (rotulo === null) return;
+  estado.retratos.push({
+    id: uid(), data: hojeISO(), rotulo: rotulo.trim(),
+    ativos: Math.round(t.ativos * 100) / 100,
+    dividas: Math.round(t.dividas * 100) / 100,
+    liquido: Math.round(t.liquido * 100) / 100,
+    taxasData, criadoEm: Date.now(), atualizadoEm: Date.now(), apagado: false
+  });
+  await guardar(); desenhar(); mensagem("Retrato guardado.");
+}
+
+/* ---------- exportar / importar ---------- */
+function descarregar(nome, conteudo, tipo) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
+  a.download = nome; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function exportarJSON() {
+  descarregar("patrimonio-liquido-" + hojeISO() + ".json",
+    JSON.stringify({ itens: itensAtivos(), retratos: retratosAtivos() }, null, 2),
+    "application/json");
+}
+function celulaCSV(v) {
+  const s = String(v ?? "");
+  return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function exportarCSV() {
+  const linhas = [["nome", "tipo", "saldo", "moeda", "conjunto", "instituicao", "notas"]];
+  for (const it of itensAtivos()) {
+    linhas.push([it.nome, it.tipo, String(it.saldo).replace(".", ","), it.moeda,
+      it.conjunto ? "sim" : "nao", it.instituicao || "", it.notas || ""]);
+  }
+  descarregar("patrimonio-liquido-" + hojeISO() + ".csv",
+    linhas.map((l) => l.map(celulaCSV).join(";")).join("\n"), "text/csv;charset=utf-8");
+}
+function analisarCSV(texto) {
+  const linhas = texto.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
+  if (!linhas.length) return [];
+  const sep = linhas[0].includes(";") ? ";" : ",";
+  const partir = (linha) => {
+    const out = []; let atual = "", aspas = false;
+    for (let i = 0; i < linha.length; i++) {
+      const c = linha[i];
+      if (aspas) {
+        if (c === '"' && linha[i + 1] === '"') { atual += '"'; i++; }
+        else if (c === '"') aspas = false;
+        else atual += c;
+      } else if (c === '"') aspas = true;
+      else if (c === sep) { out.push(atual); atual = ""; }
+      else atual += c;
+    }
+    out.push(atual); return out.map((s) => s.trim());
+  };
+  const cab = partir(linhas[0]).map((s) => s.toLowerCase());
+  const idx = (nomes) => cab.findIndex((c) => nomes.includes(c));
+  const iNome = idx(["nome", "name"]), iTipo = idx(["tipo", "type"]),
+        iSaldo = idx(["saldo", "balance", "valor", "amount"]),
+        iMoeda = idx(["moeda", "currency"]),
+        iConj = idx(["conjunto", "joint"]),
+        iInst = idx(["instituicao", "instituição", "institution"]),
+        iNotas = idx(["notas", "notes"]);
+  if (iNome < 0 || iSaldo < 0) return null;
+  const tipoPorNome = {};
+  for (const [chave, t] of Object.entries(TIPOS)) {
+    tipoPorNome[chave] = chave; tipoPorNome[t.nome.toLowerCase()] = chave;
+  }
+  return linhas.slice(1).map((linha) => {
+    const c = partir(linha);
+    const tipoBruto = iTipo >= 0 ? c[iTipo].toLowerCase() : "conta";
+    return {
+      nome: c[iNome],
+      tipo: tipoPorNome[tipoBruto] || "outro-ativo",
+      saldo: parseNumero(c[iSaldo]),
+      moeda: (iMoeda >= 0 && MOEDAS.includes(c[iMoeda].toUpperCase())) ? c[iMoeda].toUpperCase() : "EUR",
+      conjunto: iConj >= 0 && ["sim", "s", "true", "1", "yes"].includes(c[iConj].toLowerCase()),
+      instituicao: iInst >= 0 ? c[iInst] : "",
+      notas: iNotas >= 0 ? c[iNotas] : ""
+    };
+  }).filter((r) => r.nome && Number.isFinite(r.saldo));
+}
+async function importarCSV(ficheiro) {
+  const registos = analisarCSV(await ficheiro.text());
+  if (registos === null) { mensagem("CSV sem colunas nome/saldo reconhecíveis."); return; }
+  if (!registos.length) { mensagem("CSV sem linhas válidas."); return; }
+  importacaoPendente = registos;
+  $("#importar-lista").innerHTML = registos.map((r, i) => {
+    const existente = itensAtivos().find((x) => x.nome.toLowerCase() === r.nome.toLowerCase());
+    return `<label class="importar-linha"><input type="checkbox" data-importar="${i}" checked>
+      <span><b>${escapar(r.nome)}</b> — ${TIPOS[r.tipo].nome}${r.conjunto ? " · conjunto" : ""}
+      <small>${existente
+        ? `atualiza: ${fmtMoeda(existente.saldo, existente.moeda)} → ${fmtMoeda(r.saldo, r.moeda)}`
+        : `novo: ${fmtMoeda(r.saldo, r.moeda)}`}</small></span></label>`;
+  }).join("");
+  $("#dlg-importar").showModal();
+}
+async function confirmarImportacao(ev) {
+  ev.preventDefault();
+  let criados = 0, atualizados = 0;
+  document.querySelectorAll("[data-importar]:checked").forEach((caixa) => {
+    const r = importacaoPendente[Number(caixa.dataset.importar)];
+    const existente = itensAtivos().find((x) => x.nome.toLowerCase() === r.nome.toLowerCase());
+    if (existente) {
+      Object.assign(existente, r, { atualizadoEm: Date.now() }); atualizados++;
+    } else {
+      estado.itens.push({ id: uid(), criadoEm: Date.now(), atualizadoEm: Date.now(), apagado: false, ...r });
+      criados++;
+    }
+  });
+  await guardar();
+  $("#dlg-importar").close(); desenhar();
+  mensagem(`Importado: ${criados} novo(s), ${atualizados} atualizado(s).`);
+}
+async function importarJSON(ficheiro) {
+  try {
+    const dados = JSON.parse(await ficheiro.text());
+    if (!Array.isArray(dados.itens)) throw new Error("formato");
+    if (!confirm("Substituir os dados atuais pelos do ficheiro JSON?")) return;
+    estado = { itens: dados.itens, retratos: Array.isArray(dados.retratos) ? dados.retratos : [] };
+    await guardar(); desenhar(); mensagem("JSON importado.");
+  } catch { mensagem("Ficheiro JSON inválido."); }
+}
+
+/* ---------- Google Drive (appDataFolder) ---------- */
+let tokenGoogle = null;
+function obterToken() {
+  return new Promise((res, rej) => {
+    const guardado = sessionStorage.getItem("pl-token");
+    if (guardado) {
+      const { token, expira } = JSON.parse(guardado);
+      if (Date.now() < expira) { tokenGoogle = token; res(token); return; }
+    }
+    if (!window.google?.accounts?.oauth2) { rej(new Error("Biblioteca Google ainda a carregar.")); return; }
+    const cliente = google.accounts.oauth2.initTokenClient({
+      client_id: window.APP_CONFIG.googleClientId,
+      scope: "https://www.googleapis.com/auth/drive.appdata",
+      callback: (resp) => {
+        if (resp.error) { rej(new Error(resp.error)); return; }
+        tokenGoogle = resp.access_token;
+        sessionStorage.setItem("pl-token", JSON.stringify({
+          token: tokenGoogle, expira: Date.now() + (Number(resp.expires_in || 3600) - 60) * 1000
+        }));
+        res(tokenGoogle);
+      },
+      error_callback: (e) => rej(new Error(e?.type || "autenticação cancelada"))
+    });
+    cliente.requestAccessToken({ prompt: "" });
+  });
+}
+async function driveFetch(url, opcoes = {}) {
+  const resp = await fetch(url, {
+    ...opcoes,
+    headers: { Authorization: "Bearer " + tokenGoogle, ...(opcoes.headers || {}) }
+  });
+  if (resp.status === 401) sessionStorage.removeItem("pl-token");
+  if (!resp.ok) throw new Error("Drive respondeu " + resp.status);
+  return resp;
+}
+function fundir(local, remoto) {
+  const fundirLista = (a, b) => {
+    const mapa = new Map();
+    for (const x of [...(a || []), ...(b || [])]) {
+      const atual = mapa.get(x.id);
+      if (!atual || (x.atualizadoEm || 0) > (atual.atualizadoEm || 0)) mapa.set(x.id, x);
+    }
+    return [...mapa.values()];
+  };
+  return { itens: fundirLista(local.itens, remoto?.itens),
+           retratos: fundirLista(local.retratos, remoto?.retratos) };
+}
+async function sincronizar() {
+  if (!window.APP_CONFIG.googleClientId) {
+    mensagem("Sincronização ainda não configurada (falta o Client ID).");
+    return;
+  }
+  const btn = $("#btn-sync");
+  btn.disabled = true; btn.textContent = "A sincronizar…";
+  try {
+    await obterToken();
+    const nome = window.APP_CONFIG.driveFileName;
+    let fileId = meta.driveFileId;
+    if (!fileId) {
+      const q = encodeURIComponent(`name='${nome}'`);
+      const lista = await (await driveFetch(
+        `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`)).json();
+      fileId = lista.files?.[0]?.id || null;
+    }
+    let remoto = null;
+    if (fileId) {
+      remoto = await (await driveFetch(
+        `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`)).json();
+    }
+    estado = fundir(estado, remoto);
+    const corpo = JSON.stringify(estado);
+    if (fileId) {
+      await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
+        { method: "PATCH", headers: { "Content-Type": "application/json" }, body: corpo });
+    } else {
+      const fronteira = "pl" + uid();
+      const multipart =
+        `--${fronteira}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
+        JSON.stringify({ name: nome, parents: ["appDataFolder"] }) +
+        `\r\n--${fronteira}\r\nContent-Type: application/json\r\n\r\n${corpo}\r\n--${fronteira}--`;
+      const criado = await (await driveFetch(
+        "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+        { method: "POST",
+          headers: { "Content-Type": `multipart/related; boundary=${fronteira}` },
+          body: multipart })).json();
+      fileId = criado.id;
+    }
+    meta.driveFileId = fileId;
+    meta.ultimoSync = new Date().toISOString();
+    await guardar(); desenhar();
+    mensagem("Sincronizado com o Google Drive.");
+  } catch (e) {
+    mensagem("Sincronização falhou: " + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "Sincronizar com o Google Drive";
+  }
+}
+
+/* ---------- arranque ---------- */
+async function iniciar() {
+  const dados = await bdLer("dados");
+  const metaGuardada = await bdLer("meta");
+  if (dados) estado = dados;
+  if (metaGuardada) meta = { ...meta, ...metaGuardada };
+  desenhar();
+  await carregarTaxas();
+  desenhar();
+
+  $("#btn-ocultar").addEventListener("click", async () => {
+    meta.ocultar = !meta.ocultar; await guardar(); desenhar();
+  });
+  $("#btn-novo").addEventListener("click", () => abrirItem(null));
+  $("#btn-atualizar").addEventListener("click", abrirAtualizar);
+  $("#btn-retrato").addEventListener("click", guardarRetrato);
+  $("#form-item").addEventListener("submit", guardarItem);
+  $("#form-atualizar").addEventListener("submit", guardarSaldos);
+  $("#form-importar").addEventListener("submit", confirmarImportacao);
+  $("#btn-apagar-item").addEventListener("click", async () => {
+    if (!itemEmEdicao || !confirm("Apagar “" + itemEmEdicao.nome + "”?")) return;
+    itemEmEdicao.apagado = true; itemEmEdicao.atualizadoEm = Date.now();
+    await guardar(); $("#dlg-item").close(); desenhar(); mensagem("Item apagado.");
+  });
+  document.querySelectorAll("[data-fechar]").forEach((b) =>
+    b.addEventListener("click", () => b.closest("dialog").close()));
+  $("#btn-sync").addEventListener("click", sincronizar);
+  $("#btn-exportar-json").addEventListener("click", exportarJSON);
+  $("#btn-exportar-csv").addEventListener("click", exportarCSV);
+  $("#input-csv").addEventListener("change", (e) => {
+    if (e.target.files[0]) importarCSV(e.target.files[0]);
+    e.target.value = "";
+  });
+  $("#input-json").addEventListener("change", (e) => {
+    if (e.target.files[0]) importarJSON(e.target.files[0]);
+    e.target.value = "";
+  });
+
+  if ("serviceWorker" in navigator) {
+    const registo = await navigator.serviceWorker.register("sw.js");
+    registo.update();
+    let recarregou = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (recarregou) return; recarregou = true; location.reload();
+    });
+  }
+}
+iniciar();

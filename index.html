@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Património Líquido</title>
+<meta name="description" content="Contas, investimentos e dívidas num só sítio.">
+<meta name="theme-color" content="#0e0f12">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="styles.css?v=1">
+<script src="config.js?v=1"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<header class="topo">
+  <img class="logo" src="icons/icon.svg" alt="" width="40" height="40">
+  <h1>Património Líquido</h1>
+  <button id="btn-ocultar" class="icone-btn" type="button" aria-label="Esconder valores" title="Esconder valores">◉</button>
+</header>
+
+<main>
+  <section class="cartao hero">
+    <p class="rotulo">Património líquido</p>
+    <p id="valor-liquido" class="valor-grande">—</p>
+    <p id="variacao" class="variacao"></p>
+    <div class="hero-linhas">
+      <div><span class="rotulo">Ativos</span><strong id="valor-ativos">—</strong></div>
+      <div><span class="rotulo">Dívidas</span><strong id="valor-dividas">—</strong></div>
+    </div>
+    <p id="taxas-info" class="nota"></p>
+  </section>
+
+  <section class="acoes">
+    <button id="btn-novo" type="button">+ Novo item</button>
+    <button id="btn-atualizar" type="button">Atualizar saldos</button>
+    <button id="btn-retrato" type="button">Guardar retrato</button>
+  </section>
+
+  <section id="seccao-grafico" class="cartao" hidden>
+    <h2>Evolução</h2>
+    <div id="grafico"></div>
+  </section>
+
+  <section id="seccao-distribuicao" class="cartao" hidden>
+    <h2>Distribuição dos ativos</h2>
+    <div id="distribuicao"></div>
+  </section>
+
+  <section class="cartao">
+    <h2>Itens</h2>
+    <div id="lista-itens"></div>
+    <p id="vazio" class="nota">Ainda não há itens. Adiciona a primeira conta, investimento ou dívida com “+ Novo item”.</p>
+  </section>
+
+  <section id="seccao-retratos" class="cartao" hidden>
+    <h2>Retratos mensais</h2>
+    <div id="lista-retratos"></div>
+  </section>
+
+  <section class="cartao">
+    <h2>Dados</h2>
+    <div class="acoes-coluna">
+      <button id="btn-sync" type="button">Sincronizar com o Google Drive</button>
+      <button id="btn-exportar-json" type="button">Exportar JSON (backup)</button>
+      <button id="btn-exportar-csv" type="button">Exportar CSV</button>
+      <label class="botao-ficheiro">Importar CSV<input id="input-csv" type="file" accept=".csv,text/csv" hidden></label>
+      <label class="botao-ficheiro">Importar JSON<input id="input-json" type="file" accept=".json,application/json" hidden></label>
+    </div>
+    <p id="sync-info" class="nota"></p>
+    <p class="nota">Os dados ficam neste aparelho. A sincronização guarda uma cópia na pasta oculta da aplicação no teu Google Drive; nada é enviado para mais lado nenhum.</p>
+  </section>
+</main>
+
+<dialog id="dlg-item">
+  <form id="form-item" method="dialog">
+    <h2 id="dlg-item-titulo">Novo item</h2>
+    <label>Nome<input id="f-nome" required maxlength="80" placeholder="Ex.: Conta à ordem"></label>
+    <label>Tipo
+      <select id="f-tipo">
+        <optgroup label="Ativos">
+          <option value="conta">Conta bancária</option>
+          <option value="poupanca">Poupança / depósito</option>
+          <option value="investimento">Investimento</option>
+          <option value="imovel">Imóvel</option>
+          <option value="outro-ativo">Outro ativo</option>
+        </optgroup>
+        <optgroup label="Dívidas">
+          <option value="credito-habitacao">Crédito habitação</option>
+          <option value="credito-pessoal">Crédito pessoal</option>
+          <option value="cartao">Cartão de crédito</option>
+          <option value="outra-divida">Outra dívida</option>
+        </optgroup>
+      </select>
+    </label>
+    <div class="linha-2">
+      <label>Saldo<input id="f-saldo" required inputmode="decimal" placeholder="0,00"></label>
+      <label>Moeda
+        <select id="f-moeda">
+          <option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option>
+          <option>SEK</option><option>NOK</option><option>DKK</option><option>PLN</option>
+          <option>CAD</option><option>AUD</option><option>JPY</option>
+        </select>
+      </label>
+    </div>
+    <label class="caixa"><input id="f-conjunto" type="checkbox"> Item conjunto (conta metade)</label>
+    <label>Instituição (opcional)<input id="f-instituicao" maxlength="60"></label>
+    <label>Notas (opcional)<input id="f-notas" maxlength="200"></label>
+    <div class="dlg-acoes">
+      <button id="btn-apagar-item" type="button" class="perigo" hidden>Apagar</button>
+      <span class="espaco"></span>
+      <button type="button" data-fechar>Cancelar</button>
+      <button type="submit" class="primario">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-atualizar">
+  <form id="form-atualizar" method="dialog">
+    <h2>Atualizar saldos</h2>
+    <div id="atualizar-lista"></div>
+    <div class="dlg-acoes">
+      <span class="espaco"></span>
+      <button type="button" data-fechar>Cancelar</button>
+      <button type="submit" class="primario">Guardar saldos</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-importar">
+  <form id="form-importar" method="dialog">
+    <h2>Importar CSV</h2>
+    <p class="nota">Confirma o que vai acontecer. Itens com o mesmo nome são atualizados; os restantes são criados.</p>
+    <div id="importar-lista"></div>
+    <div class="dlg-acoes">
+      <span class="espaco"></span>
+      <button type="button" data-fechar>Cancelar</button>
+      <button type="submit" class="primario">Importar selecionados</button>
+    </div>
+  </form>
+</dialog>
+
+<p id="mensagem" role="status"></p>
+<script src="app.js?v=1"></script>
+</body>
+</html>
