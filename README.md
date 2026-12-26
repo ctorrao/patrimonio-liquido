@@ -25,6 +25,9 @@ Drive, numa pasta oculta acessível apenas a esta aplicação
 ## Publicação
 
 Site estático: basta servir estes ficheiros por HTTPS (por exemplo,
-GitHub Pages). Para a sincronização com o Drive, é preciso um Client ID
-OAuth do tipo "Web application" em `config.js`, com a origem do site
-autorizada na Google Cloud Console e a API do Google Drive ativa.
+GitHub Pages). Para a sincronização com o Drive, cada instalação deve
+usar a sua própria aplicação OAuth: criar um Client ID do tipo "Web
+application" na Google Cloud Console, com a origem do site autorizada
+e a API do Google Drive ativa, e colá-lo em Configurações → Google
+Drive na app (fica guardado apenas no aparelho), ou preenchê-lo em
+`config.js`.

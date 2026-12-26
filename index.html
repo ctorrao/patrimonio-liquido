@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=42">
-<script src="config.js?v=42"></script>
+<link rel="stylesheet" href="styles.css?v=43">
+<script src="config.js?v=43"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -93,6 +93,15 @@
       <label class="botao-ficheiro">Importar JSON<input id="input-json" type="file" accept=".json,application/json" hidden></label>
       <button id="btn-reverter-drive" type="button" class="perigo">Descartar alterações locais e usar o Drive</button>
     </div>
+    <h3 class="config-titulo">Google Drive</h3>
+    <label class="campo">Client ID OAuth
+      <input id="f-client-id" type="text" autocomplete="off" spellcheck="false"
+        placeholder="xxxx.apps.googleusercontent.com">
+    </label>
+    <div class="acoes-coluna">
+      <button id="btn-guardar-client-id" type="button">Guardar Client ID</button>
+    </div>
+    <p class="nota">Necessário apenas para sincronizar com o Drive. Cria a tua aplicação OAuth na Google Cloud Console (tipo "Web application", origem deste site autorizada, API do Google Drive ativa). Fica guardado só neste aparelho.</p>
     <p id="sync-info" class="nota"></p>
     <p class="nota">Os dados ficam neste aparelho. A sincronização guarda uma cópia na pasta oculta da aplicação no teu Google Drive; nada é enviado para mais lado nenhum.</p>
   </section>
@@ -238,6 +247,6 @@
 
 
 <p id="mensagem" role="status"></p>
-<script src="app.js?v=42"></script>
+<script src="app.js?v=43"></script>
 </body>
 </html>

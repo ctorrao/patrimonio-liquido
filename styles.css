@@ -151,3 +151,6 @@ main{padding-bottom:96px}
 .retrato small.desce{color:var(--vermelho);font-weight:600}
 
 button.perigo{color:var(--vermelho)!important;border:1px solid var(--vermelho)!important;background:transparent}
+
+.campo{display:block;margin:12px 0;color:#c8ced8;font-size:.92rem}
+.campo input{width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border-radius:10px;border:1px solid var(--linha);background:#12161e;color:var(--texto);font:inherit}

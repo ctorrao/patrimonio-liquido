@@ -813,6 +813,9 @@ async function importarJSON(ficheiro) {
 
 /* ---------- Google Drive (appDataFolder) ---------- */
 let tokenGoogle = null;
+function clientIdGoogle() {
+  return localStorage.getItem("pl-client-id") || window.APP_CONFIG.googleClientId || "";
+}
 function obterToken() {
   return new Promise((res, rej) => {
     const guardado = sessionStorage.getItem("pl-token");
@@ -820,9 +823,10 @@ function obterToken() {
       const { token, expira } = JSON.parse(guardado);
       if (Date.now() < expira) { tokenGoogle = token; res(token); return; }
     }
+    if (!clientIdGoogle()) { rej(new Error("Falta o Client ID OAuth: cola-o em Configurações → Google Drive.")); return; }
     if (!window.google?.accounts?.oauth2) { rej(new Error("Biblioteca Google ainda a carregar.")); return; }
     const cliente = google.accounts.oauth2.initTokenClient({
-      client_id: window.APP_CONFIG.googleClientId,
+      client_id: clientIdGoogle(),
       scope: "https://www.googleapis.com/auth/drive.appdata",
       callback: (resp) => {
         if (resp.error) { rej(new Error(resp.error)); return; }
@@ -1005,6 +1009,14 @@ async function iniciar() {
   document.querySelectorAll("[data-fechar]").forEach((b) =>
     b.addEventListener("click", () => b.closest("dialog").close()));
   $("#btn-sync").addEventListener("click", sincronizar);
+  $("#f-client-id").value = clientIdGoogle();
+  $("#btn-guardar-client-id").addEventListener("click", () => {
+    const v = $("#f-client-id").value.trim();
+    if (v) localStorage.setItem("pl-client-id", v);
+    else localStorage.removeItem("pl-client-id");
+    sessionStorage.removeItem("pl-token");
+    mensagem(v ? "Client ID guardado neste aparelho." : "Client ID removido.");
+  });
   $("#btn-reverter-drive").addEventListener("click", reverterDoDrive);
   document.querySelectorAll("[data-periodo]").forEach((b) => {
     b.addEventListener("click", () => {
