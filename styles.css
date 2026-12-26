@@ -128,6 +128,9 @@ main{padding-bottom:96px}
 
 #vista-fire .config-titulo{margin:22px 0 2px}
 #vista-fire .config-titulo:first-of-type{margin-top:16px}
-#vista-fire label{font-size:.92rem;white-space:nowrap}
+#vista-fire label{font-size:.92rem;min-width:0}
+#vista-fire .linha-2.iguais{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#vista-fire .linha-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#vista-fire label input:not([type="checkbox"]){width:100%;box-sizing:border-box}
 .fire-meta-caixa{align-self:end;min-height:52px;display:flex;align-items:center;justify-content:center;font-size:.85rem;line-height:1.35;padding:6px 10px;margin:0}
 .caixa-alinhada{padding-bottom:16px}
