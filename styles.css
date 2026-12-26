@@ -104,3 +104,8 @@ main{padding-bottom:96px}
 
 .dica-btn{background:none;border:none;color:#d8b36a;font-size:.95rem;padding:0 2px;vertical-align:middle}
 .dica-texto{background:#171a21;border:1px solid #2a2f3a;border-left:3px solid #d8b36a;border-radius:10px;padding:10px 12px}
+
+.linha-2.iguais{grid-template-columns:1fr 1fr}
+.linha-2 label{min-width:0}
+#vista-fire label{display:block;margin:12px 0 0;color:#c8ced8}
+#vista-fire input:not([type=checkbox]){width:100%;box-sizing:border-box;margin-top:5px;padding:10px 12px;border-radius:10px;border:1px solid #2a2f3a;background:#0e1014;color:#f0f2f5;font:inherit}

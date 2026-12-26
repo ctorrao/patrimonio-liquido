@@ -1,6 +1,6 @@
-const CACHE = "patrimonio-liquido-v12";
+const CACHE = "patrimonio-liquido-v13";
 const FICHEIROS = [
-  ".", "index.html", "styles.css?v=12", "app.js?v=12", "config.js?v=12",
+  ".", "index.html", "styles.css?v=13", "app.js?v=13", "config.js?v=13",
   "manifest.webmanifest", "icons/icon.svg"
 ];
 self.addEventListener("install", (e) => {
