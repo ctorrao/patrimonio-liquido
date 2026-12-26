@@ -395,8 +395,9 @@ function desenharFire(t) {
       <small>${anos < 1 ? "menos de 1 ano" : anos.toFixed(1).replace(".", ",") + " anos"} · ${fim}</small></div>
       <div><strong>${c.mesesMeta === 0 ? "já lá estás 🎉" : ano + " · aos " + idade + " anos"}</strong></div></div>`;
   }).join("");
-  const maxAno = Math.max(...cenarios.map((c) => c.pontos[c.pontos.length - 1].ano), 5);
-  const maxValor = Math.max(meta, ...cenarios.flatMap((c) => c.pontos.map((p) => p.valor))) * 1.05;
+  const media = cenarios.find((c) => c.nome === "Média");
+  const maxAno = Math.max(media.pontos[media.pontos.length - 1].ano, 5);
+  const maxValor = Math.max(meta, ...media.pontos.map((p) => p.valor)) * 1.05;
   const W = 560, H = 230, M = 14;
   const x = (ano) => M + (ano / maxAno) * (W - 2 * M);
   const y = (v) => H - 26 - (Math.max(v, 0) / maxValor) * (H - 52);
