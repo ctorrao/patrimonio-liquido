@@ -334,17 +334,27 @@ function idadeAtual(cfg) {
   if (hoje < aniversario) idade--;
   return idade;
 }
-function simularFire(inicial, meta, poupanca, crescimento, rentAnual) {
+function simularFire(inicial, meta, poupanca, crescimento, rentAnual, despesaAnual) {
   const pontos = [{ ano: 0, valor: inicial }];
-  let valor = inicial, poup = poupanca, mesesMeta = inicial >= meta ? 0 : null;
+  let valor = inicial, poup = poupanca;
+  let mesesMeta = inicial >= meta ? 0 : null;
+  let mesesFim = null;
   const rentMes = Math.pow(1 + rentAnual / 100, 1 / 12) - 1;
-  for (let mes = 1; mes <= 60 * 12; mes++) {
-    valor = valor * (1 + rentMes) + poup;
-    if (mes % 12 === 0) { pontos.push({ ano: mes / 12, valor }); poup *= 1 + crescimento / 100; }
-    if (mesesMeta === null && valor >= meta) mesesMeta = mes;
-    if (mesesMeta !== null && mes >= mesesMeta + 24) break;
+  for (let mes = 1; mes <= 80 * 12; mes++) {
+    if (mesesMeta === null) {
+      valor = valor * (1 + rentMes) + poup;
+      if (valor >= meta) mesesMeta = mes;
+    } else {
+      valor = valor * (1 + rentMes) - despesaAnual / 12;
+      if (valor <= 0) { valor = 0; mesesFim = mes; }
+    }
+    if (mes % 12 === 0 || mesesFim === mes) {
+      pontos.push({ ano: mes / 12, valor });
+      if (mesesMeta === null) poup *= 1 + crescimento / 100;
+    }
+    if (mesesFim !== null) break;
   }
-  return { pontos, mesesMeta };
+  return { pontos, mesesMeta, mesesFim };
 }
 function desenharFire(t) {
   const cfg = fireConfig();
@@ -364,7 +374,7 @@ function desenharFire(t) {
     { nome: "Otimista", rent: cfg.rentOtim, cor: "#7bc47f" },
     { nome: "Média", rent: cfg.rentMedia, cor: "#d8b36a" },
     { nome: "Pessimista", rent: cfg.rentPess, cor: "#e07a6a" }
-  ].map((c) => ({ ...c, ...simularFire(inicial, meta, cfg.poupanca, cfg.crescimento, c.rent) }));
+  ].map((c) => ({ ...c, ...simularFire(inicial, meta, cfg.poupanca, cfg.crescimento, c.rent, cfg.despesa) }));
   const anoAtual = new Date().getFullYear();
   $("#fire-resultados").innerHTML = cenarios.map((c) => {
     if (c.mesesMeta === null)
@@ -372,8 +382,11 @@ function desenharFire(t) {
     const anos = c.mesesMeta / 12;
     const ano = anoAtual + Math.floor(anos);
     const idade = Math.round(idadeAtual(cfg) + anos);
+    const fim = c.mesesFim === null
+      ? "o dinheiro não acaba (80+ anos)"
+      : `dinheiro até ${anoAtual + Math.floor(c.mesesFim / 12)} · aos ${Math.round(idadeAtual(cfg) + c.mesesFim / 12)} anos`;
     return `<div class="retrato"><div><b style="color:${c.cor}">${c.nome} (${String(c.rent).replace(".", ",")}%)</b>
-      <small>${anos < 1 ? "menos de 1 ano" : anos.toFixed(1).replace(".", ",") + " anos"}</small></div>
+      <small>${anos < 1 ? "menos de 1 ano" : anos.toFixed(1).replace(".", ",") + " anos"} · ${fim}</small></div>
       <div><strong>${c.mesesMeta === 0 ? "já lá estás 🎉" : ano + " · aos " + idade + " anos"}</strong></div></div>`;
   }).join("");
   const maxAno = Math.max(...cenarios.map((c) => c.pontos[c.pontos.length - 1].ano), 5);
