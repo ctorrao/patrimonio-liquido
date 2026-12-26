@@ -80,7 +80,8 @@ svg text{fill:var(--suave);font-size:11px}
 .sync-badge{position:absolute;top:-6px;right:-6px;background:var(--ouro);color:#17130a;
   font-size:.68rem;font-weight:700;border-radius:999px;min-width:19px;height:19px;line-height:19px;
   padding:0 5px;text-align:center}
-.sync-btn.a-girar{animation:girar 1s linear infinite}
+.sync-seta{display:inline-block}
+.sync-btn.a-girar .sync-seta{animation:girar 1s linear infinite}
 @keyframes girar{to{transform:rotate(360deg)}}
 
 #btn-ocultar{display:flex;align-items:center;justify-content:center}
