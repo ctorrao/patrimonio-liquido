@@ -149,3 +149,5 @@ main{padding-bottom:96px}
 
 .retrato small.sobe{color:var(--verde);font-weight:600}
 .retrato small.desce{color:var(--vermelho);font-weight:600}
+
+button.perigo{color:var(--vermelho)!important;border:1px solid var(--vermelho)!important;background:transparent}

@@ -986,7 +986,7 @@ async function iniciar() {
   $("#btn-fechar-dica").addEventListener("click", () => $("#dlg-dica").close());
   $("#btn-fechar-retrato").addEventListener("click", () => $("#dlg-retrato").close());
   $("#btn-apagar-retrato").addEventListener("click", async () => {
-    if (!retratoAberto || !confirm("Apagar o retrato de " + retratoAberto.data + "?")) return;
+    if (!retratoAberto || !confirm("Apagar o retrato de " + retratoAberto.data + "? Esta ação não pode ser anulada.")) return;
     retratoAberto.apagado = true; retratoAberto.atualizadoEm = Date.now();
     retratoAberto = null;
     await guardar(); $("#dlg-retrato").close(); desenhar(); mensagem("Retrato apagado.");
