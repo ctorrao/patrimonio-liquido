@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=14">
-<script src="config.js?v=14"></script>
+<link rel="stylesheet" href="styles.css?v=15">
+<script src="config.js?v=15"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -109,7 +109,7 @@
       <label>Crescimento da poupança (%/ano) <button type="button" class="dica-btn" data-dica="Quanto a poupança mensal aumenta por ano, por exemplo com subidas de salário. 0% mantém o valor fixo." aria-label="Explicação: Crescimento da poupança (%/ano)">ⓘ</button><input id="fire-crescimento" inputmode="decimal" placeholder="2"></label>
     </div>
     <div class="linha-2 iguais">
-      <label>Idade atual <button type="button" class="dica-btn" data-dica="Serve para mostrar com que idade atinges a meta em cada cenário." aria-label="Explicação: Idade atual">ⓘ</button><input id="fire-idade" inputmode="numeric" placeholder="40"></label>
+      <label>Data de nascimento <button type="button" class="dica-btn" data-dica="Serve para mostrar com que idade atinges a meta em cada cenário. A idade é calculada automaticamente e fica sempre atualizada." aria-label="Explicação: Data de nascimento">ⓘ</button><input id="fire-nascimento" type="date"></label>
       <label>Rentabilidade média (%/ano) <button type="button" class="dica-btn" data-dica="Retorno anual esperado no cenário central, já descontada a inflação. 7% é uma referência comum para ações globais." aria-label="Explicação: Rentabilidade média (%/ano)">ⓘ</button><input id="fire-rent-media" inputmode="decimal" placeholder="7"></label>
     </div>
     <div class="linha-2 iguais">
@@ -202,6 +202,6 @@
 
 
 <p id="mensagem" role="status"></p>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

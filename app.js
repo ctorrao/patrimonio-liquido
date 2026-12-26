@@ -163,7 +163,8 @@ function desenhar() {
   desenharRetratos(retratos);
   const desde = meta.ultimoSync ? new Date(meta.ultimoSync).getTime() : 0;
   const pendentes = [...estado.itens, ...estado.retratos]
-    .filter((x) => (x.atualizadoEm || 0) > desde).length;
+    .filter((x) => (x.atualizadoEm || 0) > desde).length
+    + ((estado.fire?.atualizadoEm || 0) > desde ? 1 : 0);
   const badge = $("#sync-pendentes");
   badge.hidden = pendentes === 0;
   badge.textContent = pendentes > 99 ? "99+" : String(pendentes);
@@ -321,9 +322,18 @@ const FIRE_PADRAO = { despesa: 24000, taxa: 3, excluirImovel: true, poupanca: 50
   crescimento: 2, idade: 40, rentMedia: 7, rentPess: 4, rentOtim: 10 };
 const FIRE_CAMPOS = [["despesa", "#fire-despesa"], ["taxa", "#fire-taxa"],
   ["poupanca", "#fire-poupanca"], ["crescimento", "#fire-crescimento"],
-  ["idade", "#fire-idade"], ["rentMedia", "#fire-rent-media"],
+  ["rentMedia", "#fire-rent-media"],
   ["rentPess", "#fire-rent-pess"], ["rentOtim", "#fire-rent-otim"]];
 function fireConfig() { return { ...FIRE_PADRAO, ...(estado.fire || {}) }; }
+function idadeAtual(cfg) {
+  if (!cfg.nascimento) return cfg.idade;
+  const nasc = new Date(cfg.nascimento + "T00:00:00");
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - nasc.getFullYear();
+  const aniversario = new Date(hoje.getFullYear(), nasc.getMonth(), nasc.getDate());
+  if (hoje < aniversario) idade--;
+  return idade;
+}
 function simularFire(inicial, meta, poupanca, crescimento, rentAnual) {
   const pontos = [{ ano: 0, valor: inicial }];
   let valor = inicial, poup = poupanca, mesesMeta = inicial >= meta ? 0 : null;
@@ -341,6 +351,8 @@ function desenharFire(t) {
   for (const [campo, sel] of FIRE_CAMPOS)
     if (document.activeElement !== $(sel)) $(sel).value = String(cfg[campo]).replace(".", ",");
   $("#fire-excluir-imovel").checked = cfg.excluirImovel;
+  if (document.activeElement !== $("#fire-nascimento"))
+    $("#fire-nascimento").value = cfg.nascimento || "";
   const meta = cfg.taxa > 0 ? cfg.despesa / (cfg.taxa / 100) : 0;
   const imovel = itensAtivos().filter((i) => i.tipo === "imovel")
     .reduce((s, i) => s + (emEUR(i) ?? 0), 0);
@@ -359,7 +371,7 @@ function desenharFire(t) {
       return `<div class="retrato"><div><b style="color:${c.cor}">${c.nome} (${String(c.rent).replace(".", ",")}%)</b></div><div>mais de 60 anos</div></div>`;
     const anos = c.mesesMeta / 12;
     const ano = anoAtual + Math.floor(anos);
-    const idade = Math.round(cfg.idade + anos);
+    const idade = Math.round(idadeAtual(cfg) + anos);
     return `<div class="retrato"><div><b style="color:${c.cor}">${c.nome} (${String(c.rent).replace(".", ",")}%)</b>
       <small>${anos < 1 ? "menos de 1 ano" : anos.toFixed(1).replace(".", ",") + " anos"}</small></div>
       <div><strong>${c.mesesMeta === 0 ? "já lá estás 🎉" : ano + " · aos " + idade + " anos"}</strong></div></div>`;
@@ -716,11 +728,13 @@ async function iniciar() {
       if (!Number.isNaN(v)) cfg[campo] = v;
     }
     cfg.excluirImovel = $("#fire-excluir-imovel").checked;
+    cfg.nascimento = $("#fire-nascimento").value || null;
     estado.fire = { ...cfg, atualizadoEm: Date.now() };
     await guardar(); desenhar();
   };
   for (const [, sel] of FIRE_CAMPOS) $(sel).addEventListener("change", guardarFire);
   $("#fire-excluir-imovel").addEventListener("change", guardarFire);
+  $("#fire-nascimento").addEventListener("change", guardarFire);
   document.querySelectorAll(".dica-btn").forEach((b) => {
     b.addEventListener("click", (ev) => {
       ev.preventDefault();

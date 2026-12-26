@@ -109,3 +109,5 @@ main{padding-bottom:96px}
 .linha-2 label{min-width:0}
 #vista-fire label{display:block;margin:12px 0 0;color:#c8ced8}
 #vista-fire input:not([type=checkbox]){width:100%;box-sizing:border-box;margin-top:5px;padding:10px 12px;border-radius:10px;border:1px solid #2a2f3a;background:#0e1014;color:#f0f2f5;font:inherit}
+
+#vista-fire input[type=date]{color-scheme:dark}
