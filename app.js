@@ -949,7 +949,62 @@ async function reverterDoDrive() {
 }
 
 /* ---------- arranque ---------- */
+
+/* ---------- Bloqueio por impressão digital (WebAuthn) ---------- */
+const CHAVE_BLOQUEIO = "pl-bloqueio-cred";
+function b64url(buf) {
+  return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function deB64url(s) {
+  const b = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+}
+async function ativarBloqueio() {
+  if (!window.PublicKeyCredential) { mensagem("Este aparelho/browser não suporta impressão digital na web."); return; }
+  try {
+    const cred = await navigator.credentials.create({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      rp: { name: "Património Líquido" },
+      user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "utilizador", displayName: "Utilizador" },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "preferred" },
+      timeout: 60000
+    }});
+    localStorage.setItem(CHAVE_BLOQUEIO, b64url(cred.rawId));
+    atualizarBotaoBloqueio();
+    mensagem("Bloqueio por impressão digital ativado.");
+  } catch (e) { mensagem("Não foi possível ativar: " + e.message); }
+}
+async function desbloquear() {
+  const id = localStorage.getItem(CHAVE_BLOQUEIO);
+  if (!id) return true;
+  try {
+    await navigator.credentials.get({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials: [{ type: "public-key", id: deB64url(id) }],
+      userVerification: "required",
+      timeout: 60000
+    }});
+    $("#ecra-bloqueio").hidden = true;
+    return true;
+  } catch (e) {
+    $("#bloqueio-erro").textContent = "Não desbloqueado. Tenta outra vez.";
+    return false;
+  }
+}
+function atualizarBotaoBloqueio() {
+  const b = $("#btn-bloqueio");
+  if (b) b.textContent = localStorage.getItem(CHAVE_BLOQUEIO)
+    ? "Desativar desbloqueio por impressão digital"
+    : "Ativar desbloqueio por impressão digital";
+}
 async function iniciar() {
+  if (localStorage.getItem(CHAVE_BLOQUEIO)) {
+    $("#ecra-bloqueio").hidden = false;
+    $("#btn-desbloquear").addEventListener("click", desbloquear);
+    await desbloquear();
+    while (!$("#ecra-bloqueio").hidden) await new Promise((r) => setTimeout(r, 300));
+  }
   const dados = await bdLer("dados");
   const metaGuardada = await bdLer("meta");
   if (dados) estado = dados;
@@ -1018,6 +1073,16 @@ async function iniciar() {
     mensagem(v ? "Client ID guardado neste aparelho." : "Client ID removido.");
   });
   $("#btn-reverter-drive").addEventListener("click", reverterDoDrive);
+  atualizarBotaoBloqueio();
+  $("#btn-bloqueio").addEventListener("click", async () => {
+    if (localStorage.getItem(CHAVE_BLOQUEIO)) {
+      if (confirm("Desativar o desbloqueio por impressão digital?")) {
+        localStorage.removeItem(CHAVE_BLOQUEIO);
+        atualizarBotaoBloqueio();
+        mensagem("Bloqueio desativado.");
+      }
+    } else await ativarBloqueio();
+  });
   document.querySelectorAll("[data-periodo]").forEach((b) => {
     b.addEventListener("click", () => {
       periodoGraficos = b.dataset.periodo;

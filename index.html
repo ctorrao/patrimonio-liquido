@@ -9,11 +9,20 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=45">
-<script src="config.js?v=45"></script>
+<link rel="stylesheet" href="styles.css?v=46">
+<script src="config.js?v=46"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
+<div id="ecra-bloqueio" class="ecra-bloqueio" hidden>
+  <div class="bloqueio-caixa">
+    <div class="bloqueio-icone" aria-hidden="true">🔒</div>
+    <h2>Património Líquido</h2>
+    <p class="nota">Desbloqueia com a tua impressão digital.</p>
+    <button id="btn-desbloquear" type="button">Desbloquear</button>
+    <p id="bloqueio-erro" class="nota"></p>
+  </div>
+</div>
 <header class="topo">
   <img class="logo" src="icons/icon.svg" alt="" width="40" height="40">
   <h1>Património Líquido</h1>
@@ -93,6 +102,11 @@
       <label class="botao-ficheiro">Importar JSON<input id="input-json" type="file" accept=".json,application/json" hidden></label>
       <button id="btn-reverter-drive" type="button" class="perigo">Descartar alterações locais e usar o Drive</button>
     </div>
+    <h3 class="config-titulo">Segurança</h3>
+    <div class="acoes-coluna">
+      <button id="btn-bloqueio" type="button">Ativar desbloqueio por impressão digital</button>
+    </div>
+    <p class="nota">Pede a impressão digital ao abrir a app neste aparelho. É um bloqueio de ecrã, não encripta os dados.</p>
     <h3 class="config-titulo">Google Drive</h3>
     <label class="campo">Client ID OAuth
       <input id="f-client-id" type="text" autocomplete="off" spellcheck="false"
@@ -247,6 +261,6 @@
 
 
 <p id="mensagem" role="status"></p>
-<script src="app.js?v=45"></script>
+<script src="app.js?v=46"></script>
 </body>
 </html>

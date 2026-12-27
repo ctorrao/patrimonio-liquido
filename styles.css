@@ -155,3 +155,10 @@ button.perigo{color:var(--vermelho)!important;border:1px solid var(--vermelho)!i
 
 .campo{display:block;margin:12px 0;color:#c8ced8;font-size:.92rem}
 .campo input{width:100%;box-sizing:border-box;margin-top:5px;padding:10px;border-radius:10px;border:1px solid var(--linha);background:#12161e;color:var(--texto);font:inherit}
+
+.ecra-bloqueio { position: fixed; inset: 0; z-index: 200; background: var(--fundo, #0e0f12);
+  display: grid; place-items: center; padding: 24px; }
+.ecra-bloqueio[hidden] { display: none; }
+.bloqueio-caixa { text-align: center; max-width: 320px; width: 100%; }
+.bloqueio-icone { font-size: 3rem; margin-bottom: 8px; }
+.bloqueio-caixa button { width: 100%; margin-top: 16px; }
