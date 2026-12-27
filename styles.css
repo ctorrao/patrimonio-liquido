@@ -159,6 +159,7 @@ button.perigo{color:var(--vermelho)!important;border:1px solid var(--vermelho)!i
 .ecra-bloqueio { position: fixed; inset: 0; z-index: 200; background: var(--fundo, #0e0f12);
   display: grid; place-items: center; padding: 24px; }
 .ecra-bloqueio[hidden] { display: none; }
-.bloqueio-caixa { text-align: center; max-width: 320px; width: 100%; }
-.bloqueio-icone { font-size: 3rem; margin-bottom: 8px; }
-.bloqueio-caixa button { width: 100%; margin-top: 16px; }
+.bloqueio-caixa { text-align: center; max-width: 340px; width: 100%; background: var(--cartao); border: 1px solid var(--linha); border-radius: var(--raio); padding: 32px 24px; }
+.bloqueio-logo { border-radius: 18px; margin-bottom: 12px; }
+.bloqueio-caixa h2 { margin: 0 0 6px; color: var(--texto); }
+.bloqueio-caixa button { width: 100%; margin-top: 18px; background: var(--ouro); color: #171a21; border: none; border-radius: 12px; padding: 13px; font: inherit; font-weight: 700; cursor: pointer; }

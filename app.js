@@ -974,11 +974,6 @@ async function ativarBloqueio() {
     }});
     localStorage.setItem(CHAVE_BLOQUEIO, b64url(cred.rawId));
     atualizarBotaoBloqueio();
-  $("#f-bloqueio-tempo").value = localStorage.getItem(CHAVE_BLOQUEIO_TEMPO) || "0";
-  $("#f-bloqueio-tempo").addEventListener("change", (e) => {
-    localStorage.setItem(CHAVE_BLOQUEIO_TEMPO, e.target.value);
-    mensagem("Tempo de desbloqueio guardado.");
-  });
     mensagem("Bloqueio por impressão digital ativado.");
   } catch (e) { mensagem("Não foi possível ativar: " + e.message); }
 }
@@ -1084,6 +1079,11 @@ async function iniciar() {
   });
   $("#btn-reverter-drive").addEventListener("click", reverterDoDrive);
   atualizarBotaoBloqueio();
+  $("#f-bloqueio-tempo").value = localStorage.getItem(CHAVE_BLOQUEIO_TEMPO) || "0";
+  $("#f-bloqueio-tempo").addEventListener("change", (e) => {
+    localStorage.setItem(CHAVE_BLOQUEIO_TEMPO, e.target.value);
+    mensagem("Tempo de desbloqueio guardado.");
+  });
   $("#btn-bloqueio").addEventListener("click", async () => {
     if (localStorage.getItem(CHAVE_BLOQUEIO) &&
       Number(localStorage.getItem(CHAVE_DESBLOQUEADO_ATE) || 0) <= Date.now()) {
