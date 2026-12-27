@@ -1,4 +1,4 @@
-const CACHE = "patrimonio-liquido-v47";
+const CACHE = "patrimonio-liquido-v48";
 const FICHEIROS = [
   ".", "index.html", "styles.css?v=45", "app.js?v=45", "config.js?v=45",
   "manifest.webmanifest", "icons/icon.svg"
