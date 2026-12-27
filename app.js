@@ -952,6 +952,8 @@ async function reverterDoDrive() {
 
 /* ---------- Bloqueio por impressão digital (WebAuthn) ---------- */
 const CHAVE_BLOQUEIO = "pl-bloqueio-cred";
+const CHAVE_BLOQUEIO_TEMPO = "pl-bloqueio-minutos";
+const CHAVE_DESBLOQUEADO_ATE = "pl-desbloqueado-ate";
 function b64url(buf) {
   return btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
@@ -972,6 +974,11 @@ async function ativarBloqueio() {
     }});
     localStorage.setItem(CHAVE_BLOQUEIO, b64url(cred.rawId));
     atualizarBotaoBloqueio();
+  $("#f-bloqueio-tempo").value = localStorage.getItem(CHAVE_BLOQUEIO_TEMPO) || "0";
+  $("#f-bloqueio-tempo").addEventListener("change", (e) => {
+    localStorage.setItem(CHAVE_BLOQUEIO_TEMPO, e.target.value);
+    mensagem("Tempo de desbloqueio guardado.");
+  });
     mensagem("Bloqueio por impressão digital ativado.");
   } catch (e) { mensagem("Não foi possível ativar: " + e.message); }
 }
@@ -986,6 +993,8 @@ async function desbloquear() {
       timeout: 60000
     }});
     $("#ecra-bloqueio").hidden = true;
+    const minutos = Number(localStorage.getItem(CHAVE_BLOQUEIO_TEMPO) || 0);
+    if (minutos > 0) localStorage.setItem(CHAVE_DESBLOQUEADO_ATE, String(Date.now() + minutos * 60000));
     return true;
   } catch (e) {
     $("#bloqueio-erro").textContent = "Não desbloqueado. Tenta outra vez.";
@@ -999,7 +1008,8 @@ function atualizarBotaoBloqueio() {
     : "Ativar desbloqueio por impressão digital";
 }
 async function iniciar() {
-  if (localStorage.getItem(CHAVE_BLOQUEIO)) {
+  if (localStorage.getItem(CHAVE_BLOQUEIO) &&
+      Number(localStorage.getItem(CHAVE_DESBLOQUEADO_ATE) || 0) <= Date.now()) {
     $("#ecra-bloqueio").hidden = false;
     $("#btn-desbloquear").addEventListener("click", desbloquear);
     await desbloquear();
@@ -1075,7 +1085,8 @@ async function iniciar() {
   $("#btn-reverter-drive").addEventListener("click", reverterDoDrive);
   atualizarBotaoBloqueio();
   $("#btn-bloqueio").addEventListener("click", async () => {
-    if (localStorage.getItem(CHAVE_BLOQUEIO)) {
+    if (localStorage.getItem(CHAVE_BLOQUEIO) &&
+      Number(localStorage.getItem(CHAVE_DESBLOQUEADO_ATE) || 0) <= Date.now()) {
       if (confirm("Desativar o desbloqueio por impressão digital?")) {
         localStorage.removeItem(CHAVE_BLOQUEIO);
         atualizarBotaoBloqueio();
