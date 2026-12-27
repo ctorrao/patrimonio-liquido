@@ -988,6 +988,7 @@ async function desbloquear() {
       timeout: 60000
     }});
     $("#ecra-bloqueio").hidden = true;
+    ultimoDesbloqueio = Date.now();
     const minutos = Number(localStorage.getItem(CHAVE_BLOQUEIO_TEMPO) || 0);
     if (minutos > 0) localStorage.setItem(CHAVE_DESBLOQUEADO_ATE, String(Date.now() + minutos * 60000));
     return true;
@@ -1002,14 +1003,29 @@ function atualizarBotaoBloqueio() {
     ? "Desativar desbloqueio por impressão digital"
     : "Ativar desbloqueio por impressão digital";
 }
-async function iniciar() {
-  if (localStorage.getItem(CHAVE_BLOQUEIO) &&
-      Number(localStorage.getItem(CHAVE_DESBLOQUEADO_ATE) || 0) <= Date.now()) {
+let aVerificarBloqueio = false;
+let ultimoDesbloqueio = 0;
+async function verificarBloqueio() {
+  if (aVerificarBloqueio || !$("#ecra-bloqueio").hidden) return;
+  if (Date.now() - ultimoDesbloqueio < 10000) return;
+  if (!localStorage.getItem(CHAVE_BLOQUEIO)) return;
+  const minutos = Number(localStorage.getItem(CHAVE_BLOQUEIO_TEMPO) || 0);
+  if (minutos > 0 && Number(localStorage.getItem(CHAVE_DESBLOQUEADO_ATE) || 0) > Date.now()) return;
+  aVerificarBloqueio = true;
+  try {
     $("#ecra-bloqueio").hidden = false;
-    $("#btn-desbloquear").addEventListener("click", desbloquear);
     await desbloquear();
     while (!$("#ecra-bloqueio").hidden) await new Promise((r) => setTimeout(r, 300));
-  }
+  } finally { aVerificarBloqueio = false; }
+}
+async function iniciar() {
+  $("#btn-desbloquear").addEventListener("click", desbloquear);
+  await verificarBloqueio();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") verificarBloqueio();
+  });
+  window.addEventListener("pageshow", verificarBloqueio);
+  window.addEventListener("focus", verificarBloqueio);
   const dados = await bdLer("dados");
   const metaGuardada = await bdLer("meta");
   if (dados) estado = dados;
