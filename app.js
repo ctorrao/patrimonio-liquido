@@ -962,7 +962,7 @@ function deB64url(s) {
   return Uint8Array.from(b, (c) => c.charCodeAt(0));
 }
 async function ativarBloqueio() {
-  if (!window.PublicKeyCredential) { mensagem("Este aparelho/browser não suporta impressão digital na web."); return; }
+  if (!window.PublicKeyCredential) { mensagem("Este aparelho/browser não suporta impressão digital na web."); return false; }
   try {
     const cred = await navigator.credentials.create({ publicKey: {
       challenge: crypto.getRandomValues(new Uint8Array(32)),
@@ -973,9 +973,9 @@ async function ativarBloqueio() {
       timeout: 60000
     }});
     localStorage.setItem(CHAVE_BLOQUEIO, b64url(cred.rawId));
-    atualizarBotaoBloqueio();
     mensagem("Bloqueio por impressão digital ativado.");
-  } catch (e) { mensagem("Não foi possível ativar: " + e.message); }
+    return true;
+  } catch (e) { mensagem("Não foi possível ativar: " + e.message); return false; }
 }
 async function desbloquear() {
   const id = localStorage.getItem(CHAVE_BLOQUEIO);
@@ -996,12 +996,6 @@ async function desbloquear() {
     $("#bloqueio-erro").textContent = "Não desbloqueado. Tenta outra vez.";
     return false;
   }
-}
-function atualizarBotaoBloqueio() {
-  const b = $("#btn-bloqueio");
-  if (b) b.textContent = localStorage.getItem(CHAVE_BLOQUEIO)
-    ? "Desativar desbloqueio por impressão digital"
-    : "Ativar desbloqueio por impressão digital";
 }
 let aVerificarBloqueio = false;
 let ultimoDesbloqueio = 0;
@@ -1094,21 +1088,27 @@ async function iniciar() {
     mensagem(v ? "Client ID guardado neste aparelho." : "Client ID removido.");
   });
   $("#btn-reverter-drive").addEventListener("click", reverterDoDrive);
-  atualizarBotaoBloqueio();
-  $("#f-bloqueio-tempo").value = localStorage.getItem(CHAVE_BLOQUEIO_TEMPO) || "0";
-  $("#f-bloqueio-tempo").addEventListener("change", (e) => {
-    localStorage.setItem(CHAVE_BLOQUEIO_TEMPO, e.target.value);
-    mensagem("Tempo de desbloqueio guardado.");
-  });
-  $("#btn-bloqueio").addEventListener("click", async () => {
-    if (localStorage.getItem(CHAVE_BLOQUEIO) &&
-      Number(localStorage.getItem(CHAVE_DESBLOQUEADO_ATE) || 0) <= Date.now()) {
-      if (confirm("Desativar o desbloqueio por impressão digital?")) {
-        localStorage.removeItem(CHAVE_BLOQUEIO);
-        atualizarBotaoBloqueio();
-        mensagem("Bloqueio desativado.");
+  const selBloqueio = $("#f-bloqueio-tempo");
+  const valorBloqueio = () => localStorage.getItem(CHAVE_BLOQUEIO)
+    ? (localStorage.getItem(CHAVE_BLOQUEIO_TEMPO) || "0") : "off";
+  selBloqueio.value = valorBloqueio();
+  selBloqueio.addEventListener("change", async (e) => {
+    const v = e.target.value;
+    if (v === "off") {
+      if (localStorage.getItem(CHAVE_BLOQUEIO) &&
+          !confirm("Desativar o desbloqueio por impressão digital?")) {
+        selBloqueio.value = valorBloqueio(); return;
       }
-    } else await ativarBloqueio();
+      localStorage.removeItem(CHAVE_BLOQUEIO);
+      localStorage.removeItem(CHAVE_DESBLOQUEADO_ATE);
+      mensagem("Bloqueio desativado.");
+      return;
+    }
+    if (!localStorage.getItem(CHAVE_BLOQUEIO) && !(await ativarBloqueio())) {
+      selBloqueio.value = "off"; return;
+    }
+    localStorage.setItem(CHAVE_BLOQUEIO_TEMPO, v);
+    mensagem("Tempo de desbloqueio guardado.");
   });
   document.querySelectorAll("[data-periodo]").forEach((b) => {
     b.addEventListener("click", () => {

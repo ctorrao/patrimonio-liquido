@@ -9,8 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
-<link rel="stylesheet" href="styles.css?v=51">
-<script src="config.js?v=51"></script>
+<link rel="stylesheet" href="styles.css?v=52">
+<script src="config.js?v=52"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -103,20 +103,18 @@
       <button id="btn-reverter-drive" type="button" class="perigo">Descartar alterações locais e usar o Drive</button>
     </div>
     <h3 class="config-titulo">Segurança</h3>
-    <div class="acoes-coluna">
-      <button id="btn-bloqueio" type="button">Ativar desbloqueio por impressão digital</button>
-    </div>
-    <p class="nota">Pede a impressão digital ao abrir a app neste aparelho. É um bloqueio de ecrã, não encripta os dados.</p>
-    <label class="campo">Fica desbloqueado durante
+    <label class="campo">Desbloqueio por impressão digital
       <select id="f-bloqueio-tempo">
-        <option value="0">Nada — pedir sempre ao abrir</option>
-        <option value="1">1 minuto</option>
-        <option value="5">5 minutos</option>
-        <option value="15">15 minutos</option>
-        <option value="30">30 minutos</option>
-        <option value="60">1 hora</option>
+        <option value="off" selected>Desativado</option>
+        <option value="0">Ativado — pedir sempre ao abrir</option>
+        <option value="1">Ativado — desbloqueado 1 min</option>
+        <option value="5">Ativado — desbloqueado 5 min</option>
+        <option value="15">Ativado — desbloqueado 15 min</option>
+        <option value="30">Ativado — desbloqueado 30 min</option>
+        <option value="60">Ativado — desbloqueado 1 h</option>
       </select>
     </label>
+    <p class="nota">Pede a impressão digital ao abrir a app neste aparelho. É um bloqueio de ecrã, não encripta os dados.</p>
     <h3 class="config-titulo">Google Drive</h3>
     <label class="campo">Client ID OAuth
       <input id="f-client-id" type="text" autocomplete="off" spellcheck="false"
@@ -271,6 +269,6 @@
 
 
 <p id="mensagem" role="status"></p>
-<script src="app.js?v=51"></script>
+<script src="app.js?v=52"></script>
 </body>
 </html>
