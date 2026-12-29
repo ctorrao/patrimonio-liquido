@@ -3,13 +3,25 @@
 Aplicação web progressiva (PWA) para acompanhar o património líquido:
 contas, poupanças, investimentos, imóvel e dívidas num só sítio.
 
+## Screenshots
+
+Valores e nomes de exemplo, apenas para ilustração.
+
+| Home | Gráficos | FIRE |
+| --- | --- | --- |
+| ![Ecrã principal](screenshots/home.svg) | ![Gráficos de evolução e distribuição](screenshots/graficos.svg) | ![Projeção FIRE](screenshots/fire.svg) |
+
 ## Características
 
 - Entrada manual de saldos, em várias moedas, com taxas de câmbio de
   referência do Banco Central Europeu e totais em euros.
 - Itens conjuntos contam metade.
 - Retratos mensais com gráfico de evolução e distribuição por tipo.
-- Botão para esconder valores.
+- Botão para esconder valores (incluindo os valores nos gráficos).
+- Secção FIRE: projeção de independência financeira com cenários
+  otimista, médio e pessimista.
+- Desbloqueio opcional por impressão digital (WebAuthn), com tempo
+  de desbloqueio configurável.
 - Importar/exportar CSV e exportar/importar JSON (backup).
 - Dados guardados localmente no aparelho (IndexedDB), funciona offline.
 - Sincronização manual opcional para a pasta oculta da aplicação
