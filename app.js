@@ -443,11 +443,11 @@ function desenharFire(t) {
   $("#fire-excluir-imovel").checked = cfg.excluirImovel;
   if (document.activeElement !== $("#fire-nascimento"))
     $("#fire-nascimento").value = cfg.nascimento || "";
-  const meta = metaFire(cfg, 0);
+  const metaAtual = metaFire(cfg, 0);
   const imovel = itensAtivos().filter((i) => i.tipo === "imovel")
     .reduce((s, i) => s + (emEUR(i) ?? 0), 0);
   const inicial = t.liquido - (cfg.excluirImovel ? imovel : 0);
-  $("#fire-meta").innerHTML = meta > 0
+  $("#fire-meta").innerHTML = metaAtual > 0
     ? `Partida: ${fmtEUR(inicial)}`
     : "Preenche a despesa anual e os anos de duração.";
   const cenarios = [
