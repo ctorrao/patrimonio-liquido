@@ -3,6 +3,8 @@
 Aplicação web progressiva (PWA) para acompanhar o património líquido:
 contas, poupanças, investimentos, imóvel e dívidas num só sítio.
 
+**▶ [Abrir a app](https://ctorrao.github.io/patrimonio-liquido/)**
+
 ## Screenshots
 
 Valores e nomes de exemplo, apenas para ilustração.
