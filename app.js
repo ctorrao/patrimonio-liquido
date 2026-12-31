@@ -22,6 +22,8 @@ let meta = { ultimoSync: null, driveFileId: null, ocultar: false, taxas: null };
 let taxas = { EUR: 1 };        // 1 EUR = taxas[moeda] unidades da moeda
 let taxasData = null, taxasFonte = null;
 let itemEmEdicao = null, importacaoPendente = [];
+let cloudPending = null; // null = ainda não verificado nesta sessão
+let ultimoRemoto = null;
 
 /* ---------- utilidades ---------- */
 const $ = (s) => document.querySelector(s);
@@ -170,19 +172,24 @@ function desenhar() {
   desenharGraficos(retratos);
   desenharFire(t);
   desenharRetratos(retratos);
-  const desde = meta.ultimoSync ? new Date(meta.ultimoSync).getTime() : 0;
-  const pendentes = [...estado.itens, ...estado.retratos]
-    .filter((x) => (x.atualizadoEm || 0) > desde).length
-    + ((estado.fire?.atualizadoEm || 0) > desde ? 1 : 0);
-  const badge = $("#sync-pendentes");
-  badge.hidden = pendentes === 0;
-  badge.textContent = pendentes > 99 ? "99+" : String(pendentes);
-  $("#btn-sync").title = pendentes
-    ? `Sincronizar com o Google Drive (${pendentes} alteração(ões) por sincronizar)`
+  const up = pendentesLocais();
+  const badgeUp = $("#sync-badge-up"), badgeDown = $("#sync-badge-down");
+  badgeUp.hidden = up === 0;
+  badgeUp.textContent = up > 0 ? "↑" + up : "";
+  badgeDown.hidden = !(cloudPending > 0);
+  badgeDown.textContent = cloudPending > 0 ? "↓" + cloudPending : "";
+  const bits = [];
+  if (up > 0) bits.push("↑ " + up + " por enviar");
+  if (cloudPending > 0) bits.push("↓ " + cloudPending + " no Drive por receber");
+  $("#btn-sync").title = bits.length
+    ? "Sincronizar com o Google Drive (" + bits.join(" · ") + ")"
     : "Sincronizar com o Google Drive";
-  $("#sync-info").textContent = meta.ultimoSync
-    ? "Última sincronização: " + new Date(meta.ultimoSync).toLocaleString("pt-PT")
-    : "Ainda sem sincronização com o Google Drive.";
+  const partes = [meta.ultimoSync
+    ? "Última sincronização: " + new Date(meta.ultimoSync).toLocaleString("pt-PT") + "."
+    : "Ainda sem sincronização com o Google Drive."];
+  if (up > 0) partes.push("↑ " + up + " alteração(ões) locais por enviar.");
+  if (cloudPending > 0) partes.push("↓ " + cloudPending + " alteração(ões) no Drive por receber.");
+  $("#sync-info").textContent = partes.join(" ");
 }
 
 function desenharItens() {
@@ -850,6 +857,62 @@ async function driveFetch(url, opcoes = {}) {
   if (!resp.ok) throw new Error("Drive respondeu " + resp.status);
   return resp;
 }
+
+function contarDiferencas(local, remoto) {
+  let up = 0, down = 0;
+  for (const chave of ["itens", "retratos"]) {
+    const remotoPorId = new Map((remoto?.[chave] || []).map((x) => [x.id, x]));
+    const localPorId = new Map((local[chave] || []).map((x) => [x.id, x]));
+    for (const x of local[chave] || []) {
+      const o = remotoPorId.get(x.id);
+      if (!o || (x.atualizadoEm || 0) > (o.atualizadoEm || 0)) up += 1;
+    }
+    for (const x of remoto?.[chave] || []) {
+      const o = localPorId.get(x.id);
+      if (!o || (x.atualizadoEm || 0) > (o.atualizadoEm || 0)) down += 1;
+    }
+  }
+  if (local.fire && (!remoto?.fire || (local.fire.atualizadoEm || 0) > (remoto.fire.atualizadoEm || 0))) up += 1;
+  if (remoto?.fire && (!local.fire || (remoto.fire.atualizadoEm || 0) > (local.fire.atualizadoEm || 0))) down += 1;
+  return { up, down };
+}
+function pendentesLocais() {
+  if (ultimoRemoto) return contarDiferencas(estado, ultimoRemoto).up;
+  const desde = meta.ultimoSync ? new Date(meta.ultimoSync).getTime() : 0;
+  return [...estado.itens, ...estado.retratos]
+    .filter((x) => (x.atualizadoEm || 0) > desde).length
+    + ((estado.fire?.atualizadoEm || 0) > desde ? 1 : 0);
+}
+async function verificarUpdatesCloud() {
+  // Só sinaliza (badges ↑/↓); nunca sincroniza nem pede login.
+  // Sem Client ID configurado, nem tenta. Se falhar, não sinaliza nada.
+  try {
+    if (!clientIdGoogle()) return;
+    for (let i = 0; i < 50 && !window.google?.accounts?.oauth2; i++) {
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    await obterToken();
+    const nome = window.APP_CONFIG.driveFileName;
+    let fileId = meta.driveFileId;
+    if (!fileId) {
+      const q = encodeURIComponent(`name='${nome}'`);
+      const lista = await (await driveFetch(
+        `https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&fields=files(id,name)`)).json();
+      fileId = lista.files?.[0]?.id || null;
+    }
+    if (!fileId) {
+      ultimoRemoto = { itens: [], retratos: [], fire: null };
+      cloudPending = 0;
+      desenhar();
+      return;
+    }
+    const remoto = await (await driveFetch(
+      `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`)).json();
+    ultimoRemoto = remoto;
+    cloudPending = contarDiferencas(estado, remoto).down;
+    desenhar();
+  } catch (e) { /* sem rede/sessão: não sinalizar nada */ }
+}
 function fundir(local, remoto) {
   const fundirLista = (a, b) => {
     const mapa = new Map();
@@ -905,6 +968,7 @@ async function sincronizar() {
     }
     meta.driveFileId = fileId;
     meta.ultimoSync = new Date().toISOString();
+    ultimoRemoto = estado; cloudPending = 0;
     await guardar(); desenhar();
     mensagem("Sincronizado com o Google Drive.");
   } catch (e) {
@@ -939,6 +1003,7 @@ async function reverterDoDrive() {
     estado = { itens: remoto?.itens || [], retratos: remoto?.retratos || [], fire: remoto?.fire };
     meta.driveFileId = fileId;
     meta.ultimoSync = new Date().toISOString();
+    ultimoRemoto = estado; cloudPending = 0;
     await guardar(); desenhar();
     mensagem("Alterações locais descartadas. Dados carregados do Google Drive.");
   } catch (e) {
@@ -1025,6 +1090,7 @@ async function iniciar() {
   if (dados) estado = dados;
   if (metaGuardada) meta = { ...meta, ...metaGuardada };
   desenhar();
+  verificarUpdatesCloud();
   await carregarTaxas();
   desenhar();
 

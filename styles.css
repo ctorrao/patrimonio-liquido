@@ -77,9 +77,10 @@ dialog input[type=text],dialog input:not([type=checkbox]),dialog select{width:10
 svg text{fill:var(--suave);font-size:11px}
 
 .sync-btn{position:relative}
-.sync-badge{position:absolute;top:-6px;right:-6px;background:var(--ouro);color:#17130a;
-  font-size:.68rem;font-weight:700;border-radius:999px;min-width:19px;height:19px;line-height:19px;
-  padding:0 5px;text-align:center}
+.sync-badge{position:absolute;top:-8px;border-radius:999px;border:2px solid var(--fundo,#10131a);
+  font-size:.65rem;font-weight:800;padding:0 5px;line-height:1.5;white-space:nowrap}
+.badge-up{left:-4px;background:#f59e0b;color:#111}
+.badge-down{right:-4px;background:#38bdf8;color:#082f49}
 .sync-seta{display:inline-block}
 .sync-btn.a-girar .sync-seta{animation:girar 1s linear infinite}
 @keyframes girar{to{transform:rotate(360deg)}}
