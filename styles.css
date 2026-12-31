@@ -81,8 +81,8 @@ svg text{fill:var(--suave);font-size:11px}
   font-size:.65rem;font-weight:800;padding:0 5px;line-height:1.5;white-space:nowrap}
 .badge-up{left:-4px;background:#f59e0b;color:#111}
 .badge-down{right:-4px;background:#38bdf8;color:#082f49}
-.sync-seta{display:inline-block}
-.sync-btn.a-girar .sync-seta{animation:girar 1s linear infinite}
+.sync-icon{display:block}
+.sync-btn.a-girar .sync-icon{animation:girar 1s linear infinite}
 @keyframes girar{to{transform:rotate(360deg)}}
 
 #btn-ocultar{display:flex;align-items:center;justify-content:center}
