@@ -5,6 +5,17 @@ contas, poupanças, investimentos, imóvel e dívidas num só sítio.
 
 **▶ [Abrir a app](https://ctorrao.github.io/patrimonio-liquido/)**
 
+## Como instalar
+
+É uma PWA: não está na Play Store nem na App Store. Abre o
+[link da app](https://ctorrao.github.io/patrimonio-liquido/) no
+navegador do telemóvel e segue os passos — fica com ícone no ecrã
+principal e abre como uma app normal.
+
+| Android (Chrome) | iPhone (Safari) |
+| --- | --- |
+| ![Como instalar no Android: abrir no Chrome, menu ⋮, Instalar app, confirmar](screenshots/instalar-android.svg) | ![Como instalar no iPhone: abrir no Safari, Partilhar, Adicionar ao Ecrã Principal, Adicionar](screenshots/instalar-ios.svg) |
+
 ## Screenshots
 
 Valores e nomes de exemplo, apenas para ilustração.
