@@ -76,7 +76,7 @@ dialog input[type=text],dialog input:not([type=checkbox]),dialog select{width:10
 #mensagem.mostrar{opacity:1}
 svg text{fill:var(--suave);font-size:11px}
 
-.sync-btn{position:relative}
+.sync-btn{position:relative;display:flex;align-items:center;justify-content:center;padding:0}
 .sync-badge{position:absolute;top:-8px;border-radius:999px;border:2px solid var(--fundo,#10131a);
   font-size:.65rem;font-weight:800;padding:0 5px;line-height:1.5;white-space:nowrap}
 .badge-up{left:-4px;background:#f59e0b;color:#111}
