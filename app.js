@@ -22,6 +22,7 @@ let meta = { ultimoSync: null, driveFileId: null, ocultar: false, taxas: null };
 let taxas = { EUR: 1 };        // 1 EUR = taxas[moeda] unidades da moeda
 let taxasData = null, taxasFonte = null;
 let itemEmEdicao = null, importacaoPendente = [];
+let aSincronizar = false;
 let cloudPending = null; // null = ainda não verificado nesta sessão
 let ultimoRemoto = null;
 
@@ -172,23 +173,33 @@ function desenhar() {
   desenharGraficos(retratos);
   desenharFire(t);
   desenharRetratos(retratos);
-  const up = pendentesLocais();
+  // Sem Client ID configurado, a lógica de sync não aparece:
+  // badges escondidos e botão de sync bloqueado.
+  const syncConfigurado = !!clientIdGoogle();
+  const up = syncConfigurado ? pendentesLocais() : 0;
+  const down = syncConfigurado && cloudPending > 0 ? cloudPending : 0;
   const badgeUp = $("#sync-badge-up"), badgeDown = $("#sync-badge-down");
   badgeUp.hidden = up === 0;
   badgeUp.textContent = up > 0 ? "↑" + up : "";
-  badgeDown.hidden = !(cloudPending > 0);
-  badgeDown.textContent = cloudPending > 0 ? "↓" + cloudPending : "";
+  badgeDown.hidden = down === 0;
+  badgeDown.textContent = down > 0 ? "↓" + down : "";
+  const btnSync = $("#btn-sync");
+  btnSync.disabled = !syncConfigurado || aSincronizar;
   const bits = [];
   if (up > 0) bits.push("↑ " + up + " por enviar");
-  if (cloudPending > 0) bits.push("↓ " + cloudPending + " no Drive por receber");
-  $("#btn-sync").title = bits.length
-    ? "Sincronizar com o Google Drive (" + bits.join(" · ") + ")"
-    : "Sincronizar com o Google Drive";
-  const partes = [meta.ultimoSync
-    ? "Última sincronização: " + new Date(meta.ultimoSync).toLocaleString("pt-PT") + "."
-    : "Ainda sem sincronização com o Google Drive."];
+  if (down > 0) bits.push("↓ " + down + " no Drive por receber");
+  btnSync.title = !syncConfigurado
+    ? "Sincronização não configurada (falta o Client ID em Configurações → Google Drive)"
+    : bits.length
+      ? "Sincronizar com o Google Drive (" + bits.join(" · ") + ")"
+      : "Sincronizar com o Google Drive";
+  const partes = [!syncConfigurado
+    ? "Sincronização não configurada: falta o Client ID em Configurações → Google Drive."
+    : meta.ultimoSync
+      ? "Última sincronização: " + new Date(meta.ultimoSync).toLocaleString("pt-PT") + "."
+      : "Ainda sem sincronização com o Google Drive."];
   if (up > 0) partes.push("↑ " + up + " alteração(ões) locais por enviar.");
-  if (cloudPending > 0) partes.push("↓ " + cloudPending + " alteração(ões) no Drive por receber.");
+  if (down > 0) partes.push("↓ " + down + " alteração(ões) no Drive por receber.");
   $("#sync-info").textContent = partes.join(" ");
 }
 
@@ -932,6 +943,7 @@ async function sincronizar() {
     return;
   }
   const btn = $("#btn-sync");
+  aSincronizar = true;
   btn.disabled = true; btn.classList.add("a-girar");
   try {
     await obterToken();
@@ -968,13 +980,14 @@ async function sincronizar() {
     }
     meta.driveFileId = fileId;
     meta.ultimoSync = new Date().toISOString();
-    ultimoRemoto = estado; cloudPending = 0;
+    ultimoRemoto = JSON.parse(JSON.stringify(estado)); cloudPending = 0;
     await guardar(); desenhar();
     mensagem("Sincronizado com o Google Drive.");
   } catch (e) {
     mensagem("Sincronização falhou: " + e.message);
   } finally {
-    btn.disabled = false; btn.classList.remove("a-girar");
+    aSincronizar = false;
+    btn.disabled = !clientIdGoogle(); btn.classList.remove("a-girar");
   }
 }
 
@@ -1003,7 +1016,7 @@ async function reverterDoDrive() {
     estado = { itens: remoto?.itens || [], retratos: remoto?.retratos || [], fire: remoto?.fire };
     meta.driveFileId = fileId;
     meta.ultimoSync = new Date().toISOString();
-    ultimoRemoto = estado; cloudPending = 0;
+    ultimoRemoto = JSON.parse(JSON.stringify(estado)); cloudPending = 0;
     await guardar(); desenhar();
     mensagem("Alterações locais descartadas. Dados carregados do Google Drive.");
   } catch (e) {
@@ -1151,6 +1164,7 @@ async function iniciar() {
     if (v) localStorage.setItem("pl-client-id", v);
     else localStorage.removeItem("pl-client-id");
     sessionStorage.removeItem("pl-token");
+    desenhar();
     mensagem(v ? "Client ID guardado neste aparelho." : "Client ID removido.");
   });
   $("#btn-reverter-drive").addEventListener("click", reverterDoDrive);
