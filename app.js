@@ -585,7 +585,7 @@ async function guardarItem(ev) {
 
 /* ---------- atualizar saldos ---------- */
 function abrirAtualizar() {
-  const itens = itensAtivos();
+  const itens = itensAtivos().slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt"));
   if (!itens.length) { mensagem("Ainda não há itens."); return; }
   $("#atualizar-lista").innerHTML = itens.map((it) =>
     `<div class="atualizar-linha"><div>${escapar(it.nome)}
